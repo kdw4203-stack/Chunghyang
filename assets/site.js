@@ -3,6 +3,20 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const m=$('.menu'),n=$('nav');
 m.onclick=()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',o);m.textContent=o?'닫기':'메뉴'};
 
+// 휴대폰: 긴 페이지를 탭으로 나눔 (PC 화면은 style.css 에서 모두 보이게 함)
+const ph=matchMedia('(max-width:820px)'),ts=$$('[data-tab]');
+if(ts.length){const names=[...new Set(ts.map(e=>e.dataset.tab))],par=[...new Set(ts.map(e=>e.closest('section')).filter(s=>s&&!s.dataset.tab))],first=ts[0].closest('section'),
+  mk=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x)e.textContent=x;return e},top=mk('div','tab-top'),bar=mk('nav','tabs'),in_=mk('div','tabs-in'),foot=mk('div','tab-next'),nb=mk('button','btn line');
+ bar.setAttribute('aria-label','이 페이지의 내용');nb.type='button';let cur=0;
+ const show=i=>{cur=i;ts.forEach(e=>e.classList.toggle('on',e.dataset.tab===names[i]));par.forEach(s=>s.classList.toggle('off',!s.querySelector('.on')));
+  $$('button',in_).forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});const b=in_.children[i];in_.scrollTo({left:b.offsetLeft-(in_.clientWidth-b.offsetWidth)/2});
+  foot.hidden=i===names.length-1;nb.textContent='다음: '+(names[i+1]||'')};
+ const go=i=>{show(i);history.replaceState({...history.state,tab:i},'');if(ph.matches&&top.getBoundingClientRect().top<66)scrollTo({top:top.offsetTop-65,behavior:'instant'})};
+ names.forEach((n,i)=>{const b=mk('button','',n);b.type='button';b.onclick=()=>go(i);in_.append(b)});nb.onclick=()=>{go(cur+1);in_.children[cur].focus({preventScroll:true})};
+ bar.append(in_);foot.append(nb);first.before(top,bar);ts[ts.length-1].closest('section').after(foot);document.body.classList.add('tabbed');
+ const byHash=()=>{let e=null;try{e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}const s=e&&e.closest('[data-tab]');if(!s)return false;show(names.indexOf(s.dataset.tab));if(ph.matches)requestAnimationFrame(()=>e.scrollIntoView({block:'start'}));return true};
+ if(!byHash())show(Math.min(names.length-1,Math.max(0,history.state?.tab||0)));addEventListener('hashchange',byHash)}
+
 // 본인부담금 계산 (보건복지부 2026년 기준)
 const c=$('#calc');
 if(c){const won=v=>v.toLocaleString('ko-KR')+'원';
@@ -28,20 +42,25 @@ audit:{n:'음주 (AUDIT-K)',lead:'지난 1년 동안의 음주 습관을 떠올�
  o:[['전혀 안 마신다','월 1회 이하','월 2~4회','주 2~3회','주 4회 이상'],['1~2잔','3~4잔','5~6잔','7~9잔','10잔 이상'],M5,M5,M5,M5,M5,M5,Y3,Y3],
  b:[[7,0,'음주 문제의 위험이 낮은 편입니다.'],[15,1,'건강을 해칠 수 있는 위험 음주가 의심됩니다.'],[19,2,'이미 문제가 생기고 있는 해로운 음주가 의심됩니다.'],[40,3,'알코올 의존이 의심되어 전문가의 평가가 필요합니다.']]}};
 const f=$('#check');
-if(f){let k='phq',last=null;
+if(f){let k='phq',last=null,at=0,tap=0,tm=0;
+ // 휴대폰: 한 문항씩 보여 주고, 손으로 고르면 다음 문항으로
+ const qs=()=>$$('.q',f),near=(i,d)=>{const n=T[k].q.length;do i+=d;while(i>=0&&i<n&&skip(i));return i},
+  turn=i=>{clearTimeout(tm);at=i;qs().forEach((q,j)=>q.classList.toggle('cur',j===i));$('#qp').disabled=near(i,-1)<0;$('#qn').disabled=near(i,1)>=T[k].q.length;const end=$('#qn').disabled||qs().every((q,j)=>skip(j)||$(`[name=q${j}]:checked`,f));f.classList.toggle('end',end)},
+  move=d=>{const i=near(at,d);if(i<0||i>=T[k].q.length)return;turn(i);const y=$('.prog',f).getBoundingClientRect().top;if(ph.matches&&(y<120||y>innerHeight*.5))scrollTo({top:scrollY+y-140,behavior:'instant'})};
  const pts=(t,i,j)=>t.o?(Array.isArray(t.o[i][j])?t.o[i][j][1]:j):t.yn?((t.rev.includes(i)?j===1:j===0)?1:0):t.rev&&t.rev.includes(i)?3-j:j;
  const skip=i=>k==='audit'&&i>0&&i<8&&$('[name=q0]:checked',f)?.dataset.j==='0';
  const draw=()=>{const t=T[k];$$('.kinfo').forEach(x=>x.hidden=x.dataset.k!==k);$('#lead').textContent=t.lead;$('#src').textContent='출처: '+t.src;
   $('#qs').innerHTML=t.q.map((q,i)=>`<fieldset class="q"><legend>${i+1}. ${q}</legend><div class="seg">${(t.o?t.o[i]:t.a).map((a,j)=>`<label><input type="radio" name="q${i}" data-j="${j}" value="${pts(t,i,j)}"><span>${Array.isArray(a)?a[0]:a}</span></label>`).join('')}</div></fieldset>`).join('');
-  $('#res').hidden=true;$('#cerr').textContent='';prog()};
+  $('#res').hidden=true;$('#cerr').textContent='';prog();turn(0)};
  const prog=()=>{const n=T[k].q.length;let d=0;T[k].q.forEach((_,i)=>{const h=skip(i);$$('.q',f)[i].hidden=h;if(h||$(`[name=q${i}]:checked`,f))d++});$('#prog').textContent=`${n}문항 중 ${d}개 답함`;$('#bar').style.width=d/n*100+'%'};
  $$('[name=kind]').forEach(r=>r.onchange=()=>{k=r.value;draw()});
- $('#qs').onchange=()=>{$('#res').hidden=true;prog()};
+ $('#qs').addEventListener('pointerdown',()=>{tap=Date.now()});$('#qs').onchange=()=>{$('#res').hidden=true;$('#cerr').textContent='';prog();turn(at);if(ph.matches&&Date.now()-tap<800){clearTimeout(tm);tm=setTimeout(()=>move(1),260)}};
+ $('#qp').onclick=()=>move(-1);$('#qn').onclick=()=>move(1);
  const want=location.hash.slice(1);if(Object.hasOwn(T,want)){k=want;$(`[name=kind][value=${k}]`).checked=true}
  draw();
  $('#go').onclick=()=>{try{sessionStorage.setItem('chk',JSON.stringify(last))}catch{}};
  f.onsubmit=e=>{e.preventDefault();const t=T[k],v=t.q.map((_,i)=>skip(i)?0:$(`[name=q${i}]:checked`,f)),x=v.indexOf(null);
-  if(x>=0){$('#cerr').textContent=`${x+1}번 문항에 답해 주세요.`;$(`[name=q${x}]`,f).focus();return}
+  if(x>=0){$('#cerr').textContent=`${x+1}번 문항에 답해 주세요.`;turn(x);$(`[name=q${x}]`,f).focus();return}
   $('#cerr').textContent='';const s=v.reduce((a,i)=>a+(i?+i.value:0),0),[,lv,msg]=t.b.find(z=>s<=z[0]);
   last={n:t.n,s,max:t.max};$('#rname').textContent=t.n;$('#score').textContent=`${s}점 / ${t.max}점`;$('#mean').textContent=msg;$('#rbar').style.width=s/t.max*100+'%';
   const al=k==='audit';
@@ -79,7 +98,7 @@ if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=
 // 직원 업무 안내: 찾기와 만료일
 const w=$('#find');
 if(w){const all=$$('#kb details');
- w.oninput=()=>{const k=w.value.replace(/\s/g,'').toLowerCase();let c=0;all.forEach(d=>{const hit=!k||(d.textContent+d.closest('.kb').querySelector('h2').textContent).replace(/\s/g,'').toLowerCase().includes(k);d.hidden=!hit;if(hit)c++});
+ w.oninput=()=>{const k=w.value.replace(/\s/g,'').toLowerCase();$('#kb').classList.toggle('finding',!!k);let c=0;all.forEach(d=>{const hit=!k||(d.textContent+d.closest('.kb').querySelector('h2').textContent).replace(/\s/g,'').toLowerCase().includes(k);d.hidden=!hit;if(hit)c++});
   $$('.kb').forEach(g=>g.hidden=!g.querySelector('details:not([hidden])'));$('#found').textContent=!k?'':c?`${c}개 항목을 찾았습니다.`:'찾는 내용이 없습니다. 다른 낱말로 찾아보세요.'};
  $('#made').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);$('#until').textContent=y?new Date(y,m-1,d+119).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'날짜를 골라 주세요'}}
 
