@@ -51,6 +51,7 @@ if(f){let k='phq',last=null;
   $('#go').href='apply.html?s='+t.s;const r=$('#res');r.hidden=false;r.focus({preventScroll:true});r.scrollIntoView({block:'start'})}}
 
 // 신청서
+const MAIL='https://script.google.com/macros/s/AKfycbwP2LYtGCuPUcDLyoEi5oI-OOk1Btr_kKmny4Rctxo0AUZZ0afmf75OXxfLvLkN413G/exec';
 const a=$('#apply');
 if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=$(`[name=service][data-k="${CSS.escape(want)}"]`,a);if(i)i.checked=true}
  let ck=null;try{ck=JSON.parse(sessionStorage.getItem('chk'))}catch{}
@@ -60,13 +61,19 @@ if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=
   const errs=[bad('name',d.get('name').trim()?'':'성함을 입력해 주세요.'),bad('phone',/^0\d{8,10}$/.test(ph)?'':'연락받으실 전화번호를 확인해 주세요.'),bad('region',d.get('region')?'':'거주 지역을 선택해 주세요.'),bad('service',d.get('service')?'':'관심 있는 서비스를 선택해 주세요.'),bad('agree1',d.get('agree1')?'':'동의하셔야 접수할 수 있습니다.')].filter(Boolean);
   if(errs.length){errs[0].focus();return}
   if(d.get('_gotcha'))return;
-  // 센터 휴대전화 문자나 메일로 이용자가 직접 보냄 (중간 업체 없음)
+  // 동의하면 구글 Apps Script(MAIL)로 센터 메일에 바로 보내고, 아니거나 실패하면 문자나 메일로 직접 보냄
   const t=['[청향 상담 신청]','성함: '+d.get('name').trim(),'연락처: '+ph.replace(/^(02|\d{3})(\d+)(\d{4})$/,'$1-$2-$3'),'신청하는 분: '+d.get('who'),'거주 지역: '+d.get('region'),'관심 서비스: '+d.get('service'),'연락 희망 시간: '+d.get('time')];
   if(d.get('memo').trim())t.push('남기신 말씀: '+d.get('memo').trim());if(ck&&d.get('share'))t.push(`마음 점검: ${ck.n} ${ck.s}점 / ${ck.max}점 (본인 동의)`);t.push('개인정보 수집과 이용에 동의함');
   const x=t.join('\n'),ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent),k=$('#done');
   $('#msg').textContent=x;$('#sms').href='sms:01056253156'+(ios?'&':'?')+'body='+encodeURIComponent(x);$('#eml').href='mailto:kdw4203@naver.com?subject='+encodeURIComponent('[청향] 상담 신청')+'&body='+encodeURIComponent(x.replace(/\n/g,'\r\n'));$('#cpd').textContent='';
   $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(x);$('#cpd').textContent='복사했습니다. 문자나 메일에 붙여 넣어 보내 주세요.'}catch{getSelection().selectAllChildren($('#msg'));$('#cpd').textContent='위 내용을 길게 눌러 복사해 주세요.'}};
   $('#back').onclick=()=>{k.hidden=true;a.hidden=false;$('#name').focus()};
+  let fail=false;
+  if(d.get('agree2')){const b=$('button[type=submit]',a);if(b.disabled)return;b.disabled=true;b.textContent='보내는 중입니다';
+   let ok=false;try{const r=await fetch(MAIL,{method:'POST',body:JSON.stringify({text:x}),signal:AbortSignal.timeout(20000)});ok=(await r.json()).ok===true}catch{}
+   b.disabled=false;b.textContent='상담 신청하기';
+   if(ok){try{sessionStorage.removeItem('chk')}catch{}const o=$('#ok');a.hidden=true;o.hidden=false;o.focus({preventScroll:true});o.scrollIntoView({block:'start'});return}fail=true}
+  $('#why').textContent=(fail?'메일이 제대로 전달됐는지 확인하지 못했습니다. ':'아직 접수되지 않았습니다. ')+'아래 단추를 누르면 신청 내용이 적힌 문자나 메일이 열립니다. 거기서 「보내기」를 누르시면 센터로 전달됩니다.';
   try{sessionStorage.removeItem('chk')}catch{}a.hidden=true;k.hidden=false;k.focus({preventScroll:true});k.scrollIntoView({block:'start'})}}
 
 // 직원 업무 안내: 찾기와 만료일
