@@ -61,7 +61,7 @@ if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=
   if(errs.length){errs[0].focus();return}
   if(d.get('_gotcha'))return;
   const b=$('button[type=submit]',a),o=$('#send-err');b.disabled=true;b.textContent='보내는 중입니다';o.hidden=true;
-  try{const r=await fetch(a.action,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({subject:'[청향심리상담센터] 홈페이지 상담 신청','성함':d.get('name').trim(),'연락처':ph,'신청하는 분':d.get('who'),'거주 지역':d.get('region'),'관심 서비스':d.get('service'),'연락 희망 시간':d.get('time'),'남기신 말씀':d.get('memo').trim()||'없음',...(ck&&d.get('share')?{'마음 점검 결과':`${ck.n} ${ck.s}점 / ${ck.max}점 (본인 동의)`}:{}),'동의':'필수 항목 2개 모두 동의','접수 시각':new Date().toLocaleString('ko-KR')})});
+  try{const r=await fetch(a.action,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({subject:'[청향] 새 상담 신청이 들어왔습니다','성함':d.get('name').trim(),'연락처':ph.replace(/^(02|\d{3})(\d+)(\d{4})$/,'$1-$2-$3'),'신청하는 분':d.get('who'),'거주 지역':d.get('region'),'관심 서비스':d.get('service'),'연락 희망 시간':d.get('time'),'남기신 말씀':d.get('memo').trim()||'없음',...(ck&&d.get('share')?{'마음 점검 결과':`${ck.n} ${ck.s}점 / ${ck.max}점 (본인 동의)`}:{}),'동의':'필수 항목 2개 모두 동의','접수 시각':new Date().toLocaleString('ko-KR')})});
    if(!r.ok)throw 0;try{sessionStorage.removeItem('chk')}catch{}a.hidden=true;const k=$('#done');k.hidden=false;k.focus();k.scrollIntoView({block:'center'})}
   catch{o.hidden=false;o.focus();b.disabled=false;b.textContent='상담 신청 보내기'}}}
 
@@ -71,6 +71,20 @@ if(w){const all=$$('#kb details');
  w.oninput=()=>{const k=w.value.replace(/\s/g,'').toLowerCase();let c=0;all.forEach(d=>{const hit=!k||(d.textContent+d.closest('.kb').querySelector('h2').textContent).replace(/\s/g,'').toLowerCase().includes(k);d.hidden=!hit;if(hit)c++});
   $$('.kb').forEach(g=>g.hidden=!g.querySelector('details:not([hidden])'));$('#found').textContent=!k?'':c?`${c}개 항목을 찾았습니다.`:'찾는 내용이 없습니다. 다른 낱말로 찾아보세요.'};
  $('#made').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);$('#until').textContent=y?new Date(y,m-1,d+119).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'날짜를 골라 주세요'}}
+
+// 마음 정보 게시판: 분류, 찾기, 페이지 넘기기
+const bd=$('#board');
+if(bd){const it=$$('.posts li',bd),q=$('#bq'),pg=$('.pager',bd),PER=8;let n=1;
+ const draw=()=>{const c=$('[name=cat]:checked',bd).value,k=q.value.replace(/\s/g,'').toLowerCase(),hit=it.filter(l=>(c==='전체'||l.dataset.c===c)&&(!k||l.textContent.replace(/\s/g,'').toLowerCase().includes(k))),last=Math.max(1,Math.ceil(hit.length/PER));n=Math.min(n,last);
+  it.forEach(l=>{const i=hit.indexOf(l);l.hidden=i<(n-1)*PER||i>=n*PER});$('#bn').textContent=hit.length?`글 ${hit.length}개, ${n} / ${last}쪽`:'찾는 글이 없습니다. 다른 낱말로 찾아보세요.';
+  pg.replaceChildren(...(last>1?[...Array(last)].map((_,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label',i+1+'쪽');if(i+1===n)b.setAttribute('aria-current','page');b.onclick=()=>{n=i+1;draw();bd.scrollIntoView();$('[aria-current]',pg).focus({preventScroll:true})};return b}):[]))};
+ q.oninput=()=>{n=1;draw()};$$('[name=cat]',bd).forEach(r=>r.onchange=()=>{n=1;draw()});draw()}
+
+// 마음 쉼터
+const bg=$('#bgo');
+if(bg){let t,run=false;const br=$('#br'),bt=$('#bt'),stop=m=>{clearTimeout(t);run=false;br.className='breath';bt.textContent=m;bg.textContent='다시 하기'};
+ bg.onclick=()=>{if(run)return stop('편할 때 다시 시작해 주세요');run=true;bg.textContent='멈추기';br.className='breath';let i=0;const step=()=>{if(i===12)return stop('수고하셨습니다');const on=i%2===0;br.className='breath '+(on?'in':'outb');bt.textContent=on?'천천히 들이쉬세요':'길게 내쉬세요';i++;t=setTimeout(step,on?4000:6000)};bt.textContent='편하게 앉아 주세요';t=setTimeout(step,1500)};
+ const W=['오늘 하루도 버텨 낸 것만으로 충분합니다.','천천히 가도 괜찮습니다.','힘들다고 말하는 것은 약한 것이 아닙니다.','지금의 마음이 언제까지나 이대로는 아닙니다.','쉬는 것도 오늘 해야 할 일입니다.','도움을 받아도 되는 사람입니다, 당신은.'];let w=0;$('#wgo').onclick=()=>{$('#word').textContent=W[w=(w+1)%W.length]}}
 
 // 휴대폰에서 글 표를 카드 모양으로
 $$('table').forEach(t=>{const h=$$('thead tr',t);if(h.length!==1||$('.n',t))return;const n=$$('th',h[0]).map(x=>x.textContent);if(n.length<3)return;t.classList.add('stack');$$('tbody tr',t).forEach(r=>[...r.children].forEach((c,j)=>{if(j)c.dataset.l=n[j]}))});
