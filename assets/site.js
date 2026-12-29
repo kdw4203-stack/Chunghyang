@@ -23,7 +23,7 @@ gds:{n:'어르신 우울 (GDS-15)',lead:'요즘 자신의 상태와 가까운 �
  b:[[5,0,'우울 증상이 적은 편입니다.'],[7,1,'가벼운 우울 증상이 있을 수 있습니다.'],[15,3,'전문가와 상담이 필요한 우울 증상이 의심됩니다.']]},
 gad:{n:'불안 (GAD-7)',lead:'지난 2주 동안 아래 문제로 얼마나 자주 불편을 겪으셨나요?',src:'GAD-7 (Spitzer, Kroenke, Williams, Löwe, 2006) 한국어판',max:21,s:'voucher',a:F4,q:['초조하거나 불안하거나 조마조마하게 느낌','걱정하는 것을 멈추거나 조절할 수가 없음','여러 가지 것들에 대해 걱정을 너무 많이 함','편하게 있기가 어려움','너무 안절부절못해서 가만히 있기가 힘듦','쉽게 짜증이 나거나 쉽게 성을 내게 됨','마치 끔찍한 일이 생길 것처럼 두렵게 느낌'],
  b:[[4,0,'불안 증상이 거의 없는 편입니다.'],[9,1,'가벼운 불안 증상이 있을 수 있습니다.'],[14,2,'중간 정도의 불안 증상이 의심됩니다.'],[21,3,'심한 불안 증상이 의심됩니다.']]},
-audit:{n:'술 (AUDIT-K)',lead:'지난 1년 동안의 음주 습관을 떠올리며 답해 주세요.',src:'세계보건기구(WHO) 승인 공개 도구 AUDIT (Saunders 외, 1993). 한국어판: 이병욱 외, 2000',max:40,s:'any',
+audit:{n:'음주 (AUDIT-K)',lead:'지난 1년 동안의 음주 습관을 떠올리며 답해 주세요.',src:'세계보건기구(WHO) 승인 공개 도구 AUDIT (Saunders 외, 1993). 한국어판: 이병욱 외, 2000',max:40,s:'any',
  q:['술을 얼마나 자주 마십니까?','평소 술을 마시는 날 몇 잔 정도나 마십니까?','한 번 술을 마실 때 소주 1병 또는 맥주 4병 이상의 음주는 얼마나 자주 하십니까?','지난 1년간 술을 한 번 마시기 시작하면 멈출 수 없다는 것을 안 때가 얼마나 자주 있었습니까?','지난 1년간 평소 같으면 할 수 있었던 일을 음주 때문에 실패한 적이 얼마나 자주 있었습니까?','지난 1년간 술을 마신 다음 날 아침에 일을 나가기 위해 해장술이 필요했던 적이 얼마나 자주 있었습니까?','지난 1년간 음주 후에 죄책감이 들거나 후회를 한 적이 얼마나 자주 있었습니까?','지난 1년간 음주 때문에 전날 밤에 있었던 일이 기억나지 않았던 적이 얼마나 자주 있었습니까?','음주로 인해 자신이나 다른 사람이 다친 적이 있었습니까?','친척이나 친구, 또는 의사가 당신이 술 마시는 것을 걱정하거나 술 끊기를 권유한 적이 있습니까?'],
  o:[['전혀 안 마신다','월 1회 이하','월 2~4회','주 2~3회','주 4회 이상'],['1~2잔','3~4잔','5~6잔','7~9잔','10잔 이상'],M5,M5,M5,M5,M5,M5,Y3,Y3],
  b:[[7,0,'음주 문제의 위험이 낮은 편입니다.'],[15,1,'건강을 해칠 수 있는 위험 음주가 의심됩니다.'],[19,2,'이미 문제가 생기고 있는 해로운 음주가 의심됩니다.'],[40,3,'알코올 의존이 의심되어 전문가의 평가가 필요합니다.']]}};
@@ -31,7 +31,7 @@ const f=$('#check');
 if(f){let k='phq',last=null;
  const pts=(t,i,j)=>t.o?(Array.isArray(t.o[i][j])?t.o[i][j][1]:j):t.yn?((t.rev.includes(i)?j===1:j===0)?1:0):t.rev&&t.rev.includes(i)?3-j:j;
  const skip=i=>k==='audit'&&i>0&&i<8&&$('[name=q0]:checked',f)?.dataset.j==='0';
- const draw=()=>{const t=T[k];$('#lead').textContent=t.lead;$('#src').textContent='출처: '+t.src;
+ const draw=()=>{const t=T[k];$$('.kinfo').forEach(x=>x.hidden=x.dataset.k!==k);$('#lead').textContent=t.lead;$('#src').textContent='출처: '+t.src;
   $('#qs').innerHTML=t.q.map((q,i)=>`<fieldset class="q"><legend>${i+1}. ${q}</legend><div class="seg">${(t.o?t.o[i]:t.a).map((a,j)=>`<label><input type="radio" name="q${i}" data-j="${j}" value="${pts(t,i,j)}"><span>${Array.isArray(a)?a[0]:a}</span></label>`).join('')}</div></fieldset>`).join('');
   $('#res').hidden=true;$('#cerr').textContent='';prog()};
  const prog=()=>{const n=T[k].q.length;let d=0;T[k].q.forEach((_,i)=>{const h=skip(i);$$('.q',f)[i].hidden=h;if(h||$(`[name=q${i}]:checked`,f))d++});$('#prog').textContent=`${n}문항 중 ${d}개 답함`;$('#bar').style.width=d/n*100+'%'};
@@ -57,13 +57,17 @@ if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=
  if(ck&&ck.n){$('#chk-box').hidden=false;$('#chk-text').textContent=`${ck.n} ${ck.s}점 / ${ck.max}점`}
  const bad=(el,msg)=>{const e=$('#e-'+el);e.textContent=msg;const i=$(`[name=${el}]`,a);i.setAttribute('aria-invalid',!!msg);return msg?i:null};
  a.onsubmit=async e=>{e.preventDefault();const d=new FormData(a),ph=(d.get('phone')||'').replace(/\D/g,'');
-  const errs=[bad('name',d.get('name').trim()?'':'성함을 입력해 주세요.'),bad('phone',/^0\d{8,10}$/.test(ph)?'':'연락받으실 전화번호를 확인해 주세요.'),bad('region',d.get('region')?'':'거주 지역을 선택해 주세요.'),bad('service',d.get('service')?'':'관심 있는 서비스를 선택해 주세요.'),bad('agree1',d.get('agree1')?'':'동의하셔야 접수할 수 있습니다.'),bad('agree2',d.get('agree2')?'':'동의하셔야 접수할 수 있습니다.')].filter(Boolean);
+  const errs=[bad('name',d.get('name').trim()?'':'성함을 입력해 주세요.'),bad('phone',/^0\d{8,10}$/.test(ph)?'':'연락받으실 전화번호를 확인해 주세요.'),bad('region',d.get('region')?'':'거주 지역을 선택해 주세요.'),bad('service',d.get('service')?'':'관심 있는 서비스를 선택해 주세요.'),bad('agree1',d.get('agree1')?'':'동의하셔야 접수할 수 있습니다.')].filter(Boolean);
   if(errs.length){errs[0].focus();return}
   if(d.get('_gotcha'))return;
-  const b=$('button[type=submit]',a),o=$('#send-err');b.disabled=true;b.textContent='보내는 중입니다';o.hidden=true;
-  try{const r=await fetch(a.action,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({subject:'[청향] 새 상담 신청이 들어왔습니다','성함':d.get('name').trim(),'연락처':ph.replace(/^(02|\d{3})(\d+)(\d{4})$/,'$1-$2-$3'),'신청하는 분':d.get('who'),'거주 지역':d.get('region'),'관심 서비스':d.get('service'),'연락 희망 시간':d.get('time'),'남기신 말씀':d.get('memo').trim()||'없음',...(ck&&d.get('share')?{'마음 점검 결과':`${ck.n} ${ck.s}점 / ${ck.max}점 (본인 동의)`}:{}),'동의':'필수 항목 2개 모두 동의','접수 시각':new Date().toLocaleString('ko-KR')})});
-   if(!r.ok)throw 0;try{sessionStorage.removeItem('chk')}catch{}a.hidden=true;const k=$('#done');k.hidden=false;k.focus();k.scrollIntoView({block:'center'})}
-  catch{o.hidden=false;o.focus();b.disabled=false;b.textContent='상담 신청 보내기'}}}
+  // 센터 휴대전화 문자나 메일로 이용자가 직접 보냄 (중간 업체 없음)
+  const t=['[청향 상담 신청]','성함: '+d.get('name').trim(),'연락처: '+ph.replace(/^(02|\d{3})(\d+)(\d{4})$/,'$1-$2-$3'),'신청하는 분: '+d.get('who'),'거주 지역: '+d.get('region'),'관심 서비스: '+d.get('service'),'연락 희망 시간: '+d.get('time')];
+  if(d.get('memo').trim())t.push('남기신 말씀: '+d.get('memo').trim());if(ck&&d.get('share'))t.push(`마음 점검: ${ck.n} ${ck.s}점 / ${ck.max}점 (본인 동의)`);t.push('개인정보 수집과 이용에 동의함');
+  const x=t.join('\n'),ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent),k=$('#done');
+  $('#msg').textContent=x;$('#sms').href='sms:01056253156'+(ios?'&':'?')+'body='+encodeURIComponent(x);$('#eml').href='mailto:kdw4203@naver.com?subject='+encodeURIComponent('[청향] 상담 신청')+'&body='+encodeURIComponent(x.replace(/\n/g,'\r\n'));$('#cpd').textContent='';
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(x);$('#cpd').textContent='복사했습니다. 문자나 메일에 붙여 넣어 보내 주세요.'}catch{getSelection().selectAllChildren($('#msg'));$('#cpd').textContent='위 내용을 길게 눌러 복사해 주세요.'}};
+  $('#back').onclick=()=>{k.hidden=true;a.hidden=false;$('#name').focus()};
+  try{sessionStorage.removeItem('chk')}catch{}a.hidden=true;k.hidden=false;k.focus({preventScroll:true});k.scrollIntoView({block:'start'})}}
 
 // 직원 업무 안내: 찾기와 만료일
 const w=$('#find');
@@ -78,7 +82,7 @@ if(bd){const it=$$('.posts li',bd),q=$('#bq'),pg=$('.pager',bd),PER=8;let n=1;
  const draw=()=>{const c=$('[name=cat]:checked',bd).value,k=q.value.replace(/\s/g,'').toLowerCase(),hit=it.filter(l=>(c==='전체'||l.dataset.c===c)&&(!k||l.textContent.replace(/\s/g,'').toLowerCase().includes(k))),last=Math.max(1,Math.ceil(hit.length/PER));n=Math.min(n,last);
   it.forEach(l=>{const i=hit.indexOf(l);l.hidden=i<(n-1)*PER||i>=n*PER});$('#bn').textContent=hit.length?`글 ${hit.length}개, ${n} / ${last}쪽`:'찾는 글이 없습니다. 다른 낱말로 찾아보세요.';
   pg.replaceChildren(...(last>1?[...Array(last)].map((_,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label',i+1+'쪽');if(i+1===n)b.setAttribute('aria-current','page');b.onclick=()=>{n=i+1;draw();bd.scrollIntoView();$('[aria-current]',pg).focus({preventScroll:true})};return b}):[]))};
- q.oninput=()=>{n=1;draw()};$$('[name=cat]',bd).forEach(r=>r.onchange=()=>{n=1;draw()});draw()}
+ q.oninput=()=>{n=1;draw()};$$('[name=cat]',bd).forEach(r=>r.onchange=()=>{n=1;$$('.cat-info',bd).forEach(x=>x.hidden=x.dataset.c!==r.value);draw()});draw()}
 
 // 마음 쉼터
 const bg=$('#bgo');
