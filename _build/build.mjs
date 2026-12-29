@@ -2,7 +2,7 @@
 import {writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 const out=join(dirname(fileURLToPath(import.meta.url)),'..');
 const todo=t=>`<span class="todo">확인 필요: ${t}</span>`;
-const C={tel:'063-288-1014',fax:'063-288-1013',hp:'010-5625-3156',mail:'kdw4203@naver.com',addr:'전북특별자치도 전주시 덕진구 벚꽃3길 9-1, 3층',map:'https://place.map.kakao.com/1181229644',form:'https://formspree.io/f/mlezzbdo',hours:'평일 오전 9시부터 오후 6시까지<br>토요일, 일요일, 공휴일은 쉽니다',park:'방문 전에 전화로 문의해 주세요',site:'https://chunghyang.kro.kr/'};
+const C={tel:'063-288-1014',fax:'063-288-1013',hp:'010-5625-3156',mail:'kdw4203@naver.com',addr:'전북특별자치도 전주시 덕진구 벚꽃3길 9-1, 3층',map:'https://place.map.kakao.com/1181229644',form:'https://formspree.io/f/mlezzbdo',hours:'평일 오전 9시부터 오후 6시까지<br>토요일, 일요일, 공휴일은 쉽니다',park:'방문 전에 전화로 문의해 주세요',site:'https://kdw4203-stack.github.io/Chunghyang/'};
 const mark=`<svg viewBox="0 0 34 38" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M17 36C16 24 10 13 2 9"/><path d="M17 36C17 22 19 9 25 2"/><path d="M17 36C19 27 25 20 32 18"/></g></svg>`;
 // 난초 잎: 끝이 가늘어지는 곡선
 const leaf=(x,y,cx,cy,ex,ey,w,c)=>`<path fill="${c}" d="M${x-w/2} ${y}Q${cx-w} ${cy} ${ex} ${ey}Q${cx+w} ${cy+w*.7} ${x+w/2} ${y}Z"/>`;
