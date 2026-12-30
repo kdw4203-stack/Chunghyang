@@ -5,17 +5,20 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const m=$('.menu'),n=$('nav');
 m.onclick=()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',o);m.textContent=o?'닫기':'메뉴'};
 
+// 휴대폰: 옆으로 밀어 넘기기. 옆으로 미는 표나 입력 칸 위에서는 하지 않음
+function swipe(f){let x,y,t=0;const M=$('#main');M.addEventListener('touchstart',e=>{t=0;if(e.touches.length>1||e.target.closest('input,select,textarea,.tabs,.seg,.stage'))return;for(let n=e.target;n&&n!==M;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;x=e.touches[0].clientX;y=e.touches[0].clientY;if(x>24&&x<innerWidth-24)t=Date.now()},{passive:true});
+ M.addEventListener('touchend',e=>{if(!t||Date.now()-t>700||!ph.matches)return;const c=e.changedTouches[0],dx=c.clientX-x,dy=c.clientY-y;t=0;if(Math.abs(dx)>64&&Math.abs(dx)>Math.abs(dy)*2)f(dx<0?1:-1)},{passive:true})}
 // 휴대폰: 긴 페이지를 탭으로 나눔 (PC 화면은 style.css 에서 모두 보이게 함)
-const ph=matchMedia('(max-width:820px)'),ts=$$('[data-tab]');
+const still=matchMedia('(prefers-reduced-motion:reduce)'),ph=matchMedia('(max-width:820px)'),ts=$$('[data-tab]');
 if(ts.length){const names=[...new Set(ts.map(e=>e.dataset.tab))],par=[...new Set(ts.map(e=>e.closest('section')).filter(s=>s&&!s.dataset.tab))],first=ts[0].closest('section'),
   mk=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x)e.textContent=x;return e},top=mk('div','tab-top'),bar=mk('nav','tabs'),in_=mk('div','tabs-in'),foot=mk('div','tab-next'),nb=mk('button','btn line');
  bar.setAttribute('aria-label','이 페이지의 내용');nb.type='button';let cur=0;
  const show=i=>{cur=i;ts.forEach(e=>e.classList.toggle('on',e.dataset.tab===names[i]));par.forEach(s=>s.classList.toggle('off',!s.querySelector('.on')));
   $$('button',in_).forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});const b=in_.children[i];in_.scrollTo({left:b.offsetLeft-(in_.clientWidth-b.offsetWidth)/2});
   foot.hidden=i===names.length-1;nb.textContent='다음: '+(names[i+1]||'')};
- const go=i=>{show(i);history.replaceState({...history.state,tab:i},'');if(ph.matches&&top.getBoundingClientRect().top<66)scrollTo({top:top.offsetTop-65,behavior:'instant'})};
+ const go=i=>{const d=i>cur?1:-1;show(i);if(ph.matches&&!still.matches)ts.forEach(e=>e.classList.contains('on')&&e.animate([{opacity:.25,transform:`translateX(${d*26}px)`},{opacity:1,transform:'none'}],{duration:210,easing:'cubic-bezier(.2,.7,.3,1)'}));history.replaceState({...history.state,tab:i},'');if(ph.matches){const h=$('header.top').offsetHeight;scrollTo({top:top.offsetTop-h+1,behavior:still.matches||top.getBoundingClientRect().top<h?'instant':'smooth'})}};
  names.forEach((n,i)=>{const b=mk('button','',n);b.type='button';b.onclick=()=>go(i);in_.append(b)});nb.onclick=()=>{go(cur+1);in_.children[cur].focus({preventScroll:true})};
- bar.append(in_);foot.append(nb);first.before(top,bar);ts[ts.length-1].closest('section').after(foot);document.body.classList.add('tabbed');
+ bar.append(in_);foot.append(nb);first.before(top,bar);if(names.length<5)bar.classList.add('few');swipe(d=>{const i=cur+d;if(i>=0&&i<names.length)go(i)});ts[ts.length-1].closest('section').after(foot);document.body.classList.add('tabbed');
  const byHash=()=>{let e=null;try{e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}const s=e&&e.closest('[data-tab]');if(!s)return false;show(names.indexOf(s.dataset.tab));if(ph.matches)requestAnimationFrame(()=>e.scrollIntoView({block:'start'}));return true};
  if(!byHash())show(Math.min(names.length-1,Math.max(0,history.state?.tab||0)));addEventListener('hashchange',byHash)}
 
@@ -26,7 +29,7 @@ if(c){const won=v=>v.toLocaleString('ko-KR')+'원';
  c.oninput=run;run()}
 
 // 마음 점검: 답은 저장하거나 보내지 않음. 결과(이름, 점수)는 신청 단추를 누를 때만 이 탭에 잠시 두고, 신청서에서 본인이 체크해야 전송됨
-const F4=['전혀 아니다','여러 날 동안','일주일 이상','거의 매일'],D4=['거의 드물게 (1일 이하)','때로 (1~2일)','상당히 (3~4일)','대부분 (5~7일)'],YN=['예','아니오'];
+const F4=['전혀 아니다','여러 날 동안','일주일 이상','거의 매일'],D4=['거의 드물게 (1일 이하)','때로 (1~2일)','상당히 (3~4일)','대부분 (5~7일)'],YN=['예','아니요'];
 const M5=['전혀 없다','한 달에 1번 미만','한 달에 한 번','일주일에 한 번','거의 매일'],Y3=[['없었다',0],['있지만 지난 1년간에는 없었다',2],['지난 1년간 있었다',4]];
 const T={
 phq:{n:'우울 (PHQ-9)',lead:'지난 2주 동안 아래 문제로 얼마나 자주 불편을 겪으셨나요?',src:'PHQ-9 (Kroenke, Spitzer, Williams, 2001) 한국어판',max:27,s:'voucher',a:F4,q:['일 또는 여가 활동을 하는 데 흥미나 즐거움을 느끼지 못함','기분이 가라앉거나, 우울하거나, 희망이 없음','잠이 들거나 계속 잠을 자는 것이 어려움, 또는 잠을 너무 많이 잠','피곤하다고 느끼거나 기운이 거의 없음','입맛이 없거나 과식을 함','자신을 부정적으로 봄, 또는 자신이 실패자라고 느끼거나 자신 또는 가족을 실망시킴','신문을 읽거나 텔레비전을 보는 것과 같은 일에 집중하는 것이 어려움','다른 사람들이 알아챌 정도로 너무 느리게 움직이거나 말을 함, 또는 너무 안절부절못해서 평소보다 많이 돌아다님','자신이 죽는 것이 더 낫다고 생각하거나 어떤 식으로든 자신을 해칠 것이라고 생각함'],
@@ -68,7 +71,7 @@ if(f){let k='phq',last=null,at=0,tap=0,tm=0;
   const al=k==='audit';
   $('#next').textContent=al?['지금의 음주 습관을 잘 지켜 주세요. 여성과 65세 이상은 더 적은 양에도 영향을 받을 수 있습니다.','지금 줄이면 문제를 막을 수 있습니다. 술을 마시게 되는 이유를 상담에서 함께 찾아볼 수 있습니다.','혼자 줄이기 어렵다면 도움을 받으실 때입니다. 센터나 아래 전문기관에 연락해 주세요.','전주시중독관리통합지원센터나 정신건강의학과에 먼저 연락해 주세요. 오래 많이 드셨다면 갑자기 끊을 때 몸이 떨리거나 경련이 올 수 있으니 의료진과 함께 줄이시는 것이 안전합니다.'][lv]
    :['점수가 낮아도 힘든 마음이 이어진다면 상담을 받아 보실 수 있습니다.','힘든 상태가 2주 넘게 이어지거나 일상이 버겁다면 상담을 권합니다.','전문가와 이야기해 보시기를 권합니다. 정부가 비용을 지원하는 심리상담을 이용하실 수 있는지 센터가 함께 확인해 드립니다.','혼자 견디지 마시고 전문가의 도움을 받으시기를 권합니다. 센터에 연락하시면 상담과 진료 가운데 필요한 도움을 함께 찾겠습니다.'][lv];
-  $('#adc').hidden=!(al&&lv>0);$('#risk').hidden=!(k==='phq'&&+v[8].value>0);
+  $('#adc').hidden=!(al&&lv>0);const self=k==='phq'&&+v[8].value>0;$('#risk').hidden=!(self||lv===3);$('#risk1').textContent=self?'스스로를 해치고 싶은 생각이 있다고 답하셨습니다. 혼자 견디지 마시고 지금':'죽고 싶거나 스스로를 해치고 싶은 생각이 든다면 지금';
   $('#go').href='apply.html?s='+t.s;const r=$('#res');r.hidden=false;r.focus({preventScroll:true});r.scrollIntoView({block:'start'})}}
 
 // 신청서
@@ -120,13 +123,23 @@ const sp=$('#sprint');if(sp){sp.onclick=()=>print();$('#sshare').onclick=async()
 // 앱 설치 (보안 주소에서만 됨)
 const HOME='https://chunghyang.pages.dev/',plain=location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if('serviceWorker' in navigator&&location.protocol!=='file:'&&!plain)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const ib=$('#inst');let ask=null;
-if(ib){const im=$('#instmsg'),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
- if(matchMedia('(display-mode:standalone)').matches||navigator.standalone){ib.hidden=true;im.textContent='이미 앱으로 보고 계십니다.'}
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});addEventListener('appinstalled',()=>{ib.hidden=true;im.textContent='설치했습니다. 바탕화면에서 청향을 찾아보세요.'});
- if(plain){im.textContent='누르면 설치할 수 있는 보안 주소로 옮겨 갑니다.'}
- ib.onclick=async()=>{if(plain)return void(location.href=HOME+'app.html');if(ask){const a=ask;ask=null;a.prompt();const r=await a.userChoice;if(r.outcome!=='accepted')im.textContent='원하실 때 다시 눌러 주세요.';return}
-  im.textContent=ios?'아이폰은 공유 단추를 누른 뒤 「홈 화면에 추가」를 골라 주세요.':'이 브라우저에서는 단추로 설치할 수 없습니다. 아래 방법을 따라 해 주세요. 이미 설치했다면 바탕화면을 확인해 주세요.'}}
+// 카카오톡 같은 앱 안의 화면에서는 설치 창이 뜨지 않으므로 크롬이나 삼성 인터넷으로 넘김
+const ib=$('#inst'),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,droid=/Android/.test(ua),kakao=/KAKAOTALK/i.test(ua),inapp=kakao||/NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(ua),sam=/SamsungBrowser/.test(ua)&&!inapp,isapp=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;let ask=null;
+const APP=HOME+'app.html',hop=p=>{location.href=`intent://chunghyang.pages.dev/app.html#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=${p};S.browser_fallback_url=${encodeURIComponent(APP+'?no='+(p.includes('chrome')?'chrome':'samsung'))};end`},out1=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(APP)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(ib){ib.hidden=false;$('#instmsg').textContent='설치할 준비가 됐습니다. 단추를 눌러 주세요.'}});
+const put=async()=>{if(!ask)return false;const a=ask;ask=null;a.prompt();const r=await a.userChoice.catch(()=>null);return r?r.outcome:'?'};
+if(ib){const im=$('#instmsg'),box=$('#instb'),no=new URLSearchParams(location.search).get('no'),add=(t,f)=>{const b=document.createElement('button');b.type='button';b.className='btn line';b.textContent=t;b.onclick=f;box.append(b)};
+ addEventListener('appinstalled',()=>{box.hidden=true;im.textContent='설치했습니다. 홈 화면에서 청향을 찾아보세요.'});
+ if(isapp){box.hidden=true;im.textContent='이미 앱으로 보고 계십니다.'}
+ else if(plain){im.textContent='누르면 설치할 수 있는 보안 주소로 옮겨 갑니다.';ib.onclick=()=>location.href=APP}
+ else if(inapp&&droid){ib.textContent='크롬으로 설치하기';ib.onclick=()=>hop('com.android.chrome');add('삼성 인터넷으로 설치하기',()=>hop('com.sec.android.app.sbrowser'));im.textContent=no?`이 휴대폰에서 ${no==='chrome'?'크롬':'삼성 인터넷'}을 찾지 못했습니다. 다른 단추를 눌러 주세요.`:'쓰시는 브라우저를 고르면 그 화면으로 넘어갑니다. 넘어간 뒤 「앱 설치하기」를 한 번 더 눌러 주세요.'}
+ else if(inapp&&ios){if(kakao){ib.textContent='사파리로 열기';ib.onclick=out1;im.textContent='기본 브라우저로 넘어간 뒤 공유 단추를 누르고 「홈 화면에 추가」를 골라 주세요.'}else{ib.hidden=true;im.textContent='메뉴에서 사파리로 연 뒤 공유 단추를 누르고 「홈 화면에 추가」를 골라 주세요.'}}
+ else{if(ios){ib.hidden=true;im.textContent='공유 단추를 누른 뒤 「홈 화면에 추가」를 골라 주세요.'}
+  if(sam)add('크롬으로 설치하기',()=>hop('com.android.chrome'));
+  ib.onclick=async()=>{const r=await put();if(r==='dismissed')im.textContent='원하실 때 다시 눌러 주세요.';else if(r===false)im.textContent=sam?'설치 창이 바로 뜨지 않으면 주소창 옆 설치 그림을 누르거나, 아래 메뉴에서 「현재 페이지 추가」와 「홈 화면」을 차례로 골라 주세요.':droid?'설치 창이 바로 뜨지 않으면 오른쪽 위 점 세 개를 누르고 「홈 화면에 추가」를 골라 주세요. 이미 설치했다면 홈 화면을 확인해 주세요.':'이 브라우저에서는 단추로 설치할 수 없습니다. 아래 방법을 따라 해 주세요.'}}}
+// 첫 화면과 직원 로그인 화면에 설치 안내 한 줄 (닫으면 30일 동안 안 보임)
+if(!ib&&!isapp&&(ios||droid)&&(document.body.classList.contains('home')||$('#vault'))){const K='inst-off',t=+(()=>{try{return localStorage.getItem(K)}catch{return 0}})()||0;if(Date.now()-t>2592e6){const d=document.createElement('div');d.className='inbar';d.innerHTML='<img src="assets/icon.png" width="34" height="34" alt=""><p><b>청향 앱</b><span>홈 화면에서 바로 열기</span></p><a class="btn" href="app.html">설치</a><button type="button" aria-label="설치 안내 닫기">×</button>';$('header.top').after(d);
+ $('a',d).onclick=async e=>{if(ask&&!inapp){e.preventDefault();if(await put()==='accepted')d.remove()}};$('button',d).onclick=()=>{d.remove();try{localStorage.setItem(K,Date.now())}catch{}}}}
 
 // 직원 화면: 매뉴얼은 잠긴 채로 올라와 있고, 비밀번호가 맞을 때만 이 브라우저 안에서 풀림.
 // 서류 제출과 센터장 화면은 구글 앱스 스크립트(DROP)가 비밀번호를 확인함. 보안 주소(https)에서만 씀
@@ -180,10 +193,18 @@ else if(vt){
    const h2=tk.bk&&V2&&store(()=>open(hmac(enc(tk.bk))(cat(V2.salt,Uint8Array.of(0,0,0,1))),V2),null);if(h2)d.insertAdjacentHTML('afterend',h2);$('.man-top h1',box).textContent='센터장 화면'}sender($('#sub',box));
   const S=$$('.mp',box),nav=$('.man-nav',box),pick=$('#pick'),w=$('#find'),kb=$('#kb'),nb=$('#mnext');let cur=0;
   const gs=[...new Set(S.map(s=>s.dataset.g))];gs.forEach(g=>{const h=document.createElement('p');h.textContent=g;const u=document.createElement('ul'),og=document.createElement('optgroup');og.label=g;S.forEach((s,i)=>{if(s.dataset.g!==g)return;const l=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.t;a.dataset.i=i;l.append(a);u.append(l);const o=new Option(s.dataset.t,i);og.append(o)});nav.append(h,u);pick.append(og)});
-  const show=(i,mv)=>{cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){history.replaceState(null,'','#'+S[i].id);const y=kb.getBoundingClientRect().top+scrollY-(innerWidth>820?100:84);if(scrollY>y)scrollTo({top:y,behavior:'instant'});S[i].focus({preventScroll:true})}};
+  const show=(i,mv)=>{cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;$$('.quick button',box).forEach(b=>b.dataset.id===S[i].id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){history.replaceState(null,'','#'+S[i].id);const y=kb.getBoundingClientRect().top+scrollY-(ph.matches?$('header.top').offsetHeight+$('.pick',box).offsetHeight:100);if(scrollY>y||ph.matches)scrollTo({top:y,behavior:'instant'});if(ph.matches&&!still.matches)S[i].animate([{opacity:.3},{opacity:1}],{duration:180});S[i].focus({preventScroll:true})}};
   const search=()=>{const k=w.value.trim().toLowerCase().split(/\s+/).filter(Boolean);kb.classList.toggle('finding',!!k.length);let n=0;S.forEach(s=>{const t=s.dataset.t.replace(/\s/g,'').toLowerCase();let c=0;$$('.mu',s).forEach(e=>{const x=e.textContent.replace(/\s/g,'').toLowerCase(),hit=!k.length||k.some(a=>x.includes(a))&&k.every(a=>x.includes(a)||t.includes(a));e.hidden=!hit;if(hit)c++});s.hidden=!c;n+=c});$('#found').textContent=!k.length?'':n?`${n}개 항목을 찾았습니다.`:'찾는 내용이 없습니다. 다른 낱말로 찾아보세요.'};
+  // 휴대폰: 항목 제목만 모아 보여 주고 누르면 펼침 (한 번에 하나)
+  const lay=S.map(s=>{const U=$$('.mu',s).filter(e=>e.matches('div')&&$('h3',e)&&$('h3',e).parentElement===e);U.forEach(e=>{const h=$('h3',e),b=document.createElement('button');b.type='button';b.className='fb';b.append(...h.childNodes);h.append(b);e.classList.add('fold');b.onclick=()=>{if(!ph.matches)return;const o=!e.classList.contains('open');if(o)$$('.mu',s).forEach(x=>x!==e&&(x.matches('details')?x.open=false:fold(x,false)));fold(e,o);if(o)near(e)}});$$('details.mu',s).forEach(d=>$('summary',d).addEventListener('click',()=>{if(ph.matches&&!d.open){$$('.mu',s).forEach(x=>x!==d&&(x.matches('details')?x.open=false:fold(x,false)));requestAnimationFrame(()=>near(d))}}));return U});
+  function fold(e,o){if(!e.classList.contains('fold'))return;e.classList.toggle('open',o);$('.fb',e)?.setAttribute('aria-expanded',!!o)}
+  function near(e){const y=e.getBoundingClientRect().top,h=$('header.top').offsetHeight+$('.pick',box).offsetHeight+6;if(y<h||y>innerHeight*.45)scrollTo({top:scrollY+y-h,behavior:still.matches?'instant':'smooth'})}
+  const lay2=()=>lay.forEach(U=>U.forEach((e,i)=>{$('.fb',e).disabled=!ph.matches;fold(e,i===0)}));lay2();ph.addEventListener('change',lay2);
+  const mb=document.createElement('div');mb.className='quick';mb.setAttribute('role','navigation');mb.setAttribute('aria-label','직원 빠른 메뉴');const go2=id=>{const i=S.findIndex(s=>s.id===id);if(i>=0)show(i,true)};
+  [['오늘 할 일','M5 12.5l4.500 4.500L19 7.500','m-today'],['50분','M12 7v5.500l3.500 2M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17z','m-p-how'],['위기 대응','M12 4 3.500 19.500h17zM12 10v4.500M12 17.200v.1','m-risk'],['서류 제출','M12 15V4.500M8 8l4-4 4 4M5 14v5.500h14V14','m-send'],['목차','M5 7h14M5 12h14M5 17h9','']].forEach(([t,d,id])=>{const a=document.createElement('button');a.type='button';a.innerHTML=`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg><span>${t}</span>`;a.dataset.id=id;a.onclick=()=>{if(id)go2(id);else{pick.focus();try{pick.showPicker()}catch{}}};mb.append(a)});
+  $('.man',box).append(mb);swipe(d=>{if(!w.value&&S[cur+d])show(cur+d,true)});
   w.oninput=search;nav.onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();show(+a.dataset.i,true)}};pick.onchange=()=>show(+pick.value,true);nb.onclick=()=>show(cur+1,true);$('#mprint').onclick=()=>{const d=$$('details:not([open])',S[cur]);d.forEach(x=>x.open=true);print();d.forEach(x=>x.open=false)};$('#out').onclick=out;
-  const byHash=()=>{const i=S.findIndex(s=>'#'+s.id===location.hash);return i<0?0:i};show(byHash());addEventListener('hashchange',()=>show(byHash(),true));
+  const byHash=()=>{const i=S.findIndex(s=>'#'+s.id===location.hash);return i<0?0:i};show(byHash());addEventListener('hashchange',()=>requestAnimationFrame(()=>show(byHash(),true)));
   $('#made').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);$('#until').textContent=y?new Date(y,m-1,d+119).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'날짜를 골라 주세요'};
   // 점검 표시: 이 기기에만 저장, 기간이 바뀌면 비움
   const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);const ds=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,per={d:ds(now),w:ds(mon),m:`${now.getFullYear()}-${now.getMonth()+1}`,h:`${now.getFullYear()}-${now.getMonth()<6?1:2}`,y:''+now.getFullYear(),x:'x'};
