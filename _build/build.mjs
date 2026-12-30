@@ -6,13 +6,8 @@ const todo=t=>`<span class="todo">확인 필요: ${t}</span>`;
 const C={tel:'063-288-1014',fax:'063-288-1013',hp:'010-5625-3156',mail:'kdw4203@naver.com',addr:'전북특별자치도 전주시 덕진구 벚꽃3길 9-1, 3층',map:'https://place.map.kakao.com/1181229644',hours:'평일 오전 9시부터 오후 6시까지<br>토요일, 일요일, 공휴일은 쉽니다',park:'방문 전에 전화로 문의해 주세요',blog:'https://blog.naver.com/kdw4203',grade:'https://www.socialservice.or.kr:444/user/svcsrch/supply/supplyList.do',site:'https://kdw4203-stack.github.io/Chunghyang/'};
 const mark=`<img src="assets/icon.png" width="46" height="46" alt="">`;
 // 난초 잎: 끝이 가늘어지는 곡선
-const leaf=(x,y,cx,cy,ex,ey,w,c)=>`<path fill="${c}" d="M${x-w/2} ${y}Q${cx-w} ${cy} ${ex} ${ey}Q${cx+w} ${cy+w*.7} ${x+w/2} ${y}Z"/>`;
 const petal=(x,y,r,s,c)=>`<path fill="${c}" transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C-15-20-13-50 0-70C13-50 15-20 0 0Z"/>`;
-const bloom=(x,y,s,r=0)=>[-105,-50,0,52,108].map((a,i)=>petal(x,y,a+r,s*(i==2?1.05:.95),i%2?'#fff':'#f6f3ea')).join('')+`<circle cx="${x}" cy="${y}" r="${7*s}" fill="#e8bd62"/>`;
-const orchid=`<svg class="orchid" viewBox="0 0 820 680" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g class="sway">
-${leaf(520,700,440,250,90,250,30,'#c3dacb')}${leaf(560,700,640,210,800,120,30,'#c3dacb')}${leaf(530,700,470,180,300,50,26,'#a3c7b4')}${leaf(575,700,700,330,835,330,30,'#86b39f')}${leaf(545,700,560,240,640,20,24,'#5f957f')}${leaf(510,700,380,410,150,470,26,'#5f957f')}${leaf(550,700,480,330,345,215,20,'#3c7a66')}${leaf(565,700,650,430,745,445,20,'#3c7a66')}
-<path d="M545 700C530 520 500 380 420 250" fill="none" stroke="#6d9a83" stroke-width="5"/><path d="M518 470C545 420 570 390 610 368" fill="none" stroke="#6d9a83" stroke-width="4"/>
-${bloom(420,250,1.15,-18)}${bloom(610,368,.95,22)}${bloom(478,352,.72,-60)}</g></svg>`;
+const orchid=`<div class="orchid" aria-hidden="true"><img class="sway" src="assets/orchid.webp" width="1161" height="843" alt=""></div>`;
 const N=[['about.html','센터 소개'],['totalcare.html','정신건강토탈케어'],['voucher.html','심리상담 바우처'],['check.html','마음 점검'],['board.html','마음 정보'],['guide.html','이용 안내']];
 const NS={'totalcare.html':'토탈케어','voucher.html':'상담 바우처'};
 const tel=`<a href="tel:${C.tel}">${C.tel}</a>`;
@@ -38,7 +33,7 @@ const page=(file,title,desc,body)=>writeFileSync(join(out,file),`<!DOCTYPE html>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">${mark}청향심리상담센터</a><button class="menu" aria-expanded="false" aria-controls="nav">메뉴</button><nav id="nav" aria-label="주 메뉴"><ul>${N.map(([h,t])=>`<li><a href="${h}"${h===file||(h==='board.html'&&file.startsWith('post-'))?' aria-current="page"':''}>${NS[h]||t}</a></li>`).join('')}</ul></nav><a class="btn" href="apply.html">상담 신청</a></div></header>
 <main id="main">${tabbed(file,body)}</main>${file==='staff.html'?'':crisis}
 <footer><div class="wrap"><div><div class="brand">${mark}청향심리상담센터</div><p>센터장 김대운 (정신건강전문요원)<br>${C.addr}<br>전주시 사회서비스 등록 제공기관<br>2023년 사회서비스 품질평가 A등급</p></div><div><h2>연락처</h2><ul><li>전화 ${tel}</li><li>휴대전화 <a href="tel:${C.hp}">${C.hp}</a></li><li>팩스 ${C.fax}</li><li>평일 09:00~18:00</li><li><a href="mailto:${C.mail}">${C.mail}</a></li></ul></div><div><h2>바로 가기</h2><ul>${N.map(([h,t])=>`<li><a href="${h}">${t}</a></li>`).join('')}<li><a href="rest.html">마음 쉼터</a></li><li><a href="${C.blog}" target="_blank" rel="noopener">네이버 블로그</a></li><li><a href="staff.html">직원 로그인</a></li><li><a href="privacy.html">개인정보 처리방침</a></li></ul></div></div></footer>
-${['apply.html','staff.html'].includes(file)?'':`<div class="quick"><a href="tel:${C.tel}">전화하기</a><a href="apply.html">상담 신청</a></div>`}<script src="assets/site.js"></script></body></html>`);
+${['apply.html','staff.html'].includes(file)?'':`<div class="quick"><a href="tel:${C.tel}">전화하기</a><a href="apply.html">상담 신청</a></div>`}${file==='staff.html'?'':`<button class="bgm${file==='index.html'?' open':''}" type="button" id="bgm" aria-pressed="false" aria-label="잔잔한 음악 켜기"><i aria-hidden="true"><b></b><b></b><b></b></i><span>잔잔한 음악 듣기</span></button>`}<script src="assets/site.js"></script></body></html>`);
 const top=(h,l)=>`<div class="page"><div class="wrap"><h1>${h}</h1><p class="lead">${l}</p></div></div>`;
 const faq=a=>a.map(([q,x])=>`<details><summary>${q}</summary><div>${x}</div></details>`).join('');
 const li=a=>`<ul class="list">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
