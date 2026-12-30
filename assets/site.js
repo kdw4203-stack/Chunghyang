@@ -149,3 +149,12 @@ if(vt){
    bt.disabled=true;bt.textContent='확인하는 중입니다';await new Promise(z=>setTimeout(z,30));const k=await kdf(v,salt,+vt.dataset.n),h=open(k);bt.disabled=false;bt.textContent='로그인';
    if(!h)return no('비밀번호가 맞지 않습니다. 다시 확인해 주세요.');store(()=>sessionStorage.setItem(SK,btoa(String.fromCharCode(...k))));enter(h);scrollTo(0,0)}}}
 })();
+
+// 잔잔한 음악: 누를 때만 켜짐. 켜 둔 동안은 다른 화면으로 가도 이어짐
+(()=>{const b=document.getElementById('bgm');if(!b)return;const K='bgm',get=()=>{try{return JSON.parse(sessionStorage.getItem(K))}catch(e){return null}},put=v=>{try{v?sessionStorage.setItem(K,JSON.stringify(v)):sessionStorage.removeItem(K)}catch(e){}};let a=null;const t=b.querySelector('span');
+const ui=on=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'잔잔한 음악 끄기':'잔잔한 음악 켜기');t.textContent=on?'음악 끄기':'잔잔한 음악 듣기'};
+const play=at=>{if(!a){a=new Audio('assets/rest.mp3');a.loop=true;a.volume=.6;a.ontimeupdate=()=>{if(!a.paused)put({t:a.currentTime})};a.onpause=()=>ui(false);a.onplay=()=>ui(true);if(at)a.currentTime=at}return a.play()};
+b.onclick=()=>{if(a&&!a.paused){a.pause();put(null)}else play().catch(()=>{t.textContent='음악을 켜지 못했습니다'})};
+const k=get();if(k)play(k.t).catch(()=>{const go=e=>{removeEventListener('click',go,true);if(!b.contains(e.target)&&get())play(k.t).catch(()=>{})};addEventListener('click',go,true)});
+addEventListener('pagehide',()=>{if(a&&!a.paused){const c=a.currentTime;a.onpause=null;a.pause();put({t:c})}});
+document.addEventListener('visibilitychange',()=>{if(!a)return;if(document.hidden&&!a.paused){a.dataset.h=1;a.pause()}else if(!document.hidden&&a.dataset.h){delete a.dataset.h;a.play().catch(()=>{})}})})();
