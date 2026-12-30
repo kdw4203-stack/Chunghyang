@@ -1,4 +1,6 @@
 (() => {
+// kro.kr 주소로 들어오면 같은 페이지의 보안 주소로 넘김
+if(location.hostname==='chunghyang.kro.kr'){location.replace('https://chunghyang.pages.dev'+location.pathname+location.search+location.hash);return}
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const m=$('.menu'),n=$('nav');
 m.onclick=()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',o);m.textContent=o?'닫기':'메뉴'};
