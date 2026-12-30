@@ -3,7 +3,21 @@
 if(location.hostname==='chunghyang.kro.kr'){location.replace('https://chunghyang.pages.dev'+location.pathname+location.search+location.hash);return}
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const m=$('.menu'),n=$('nav');
-m.onclick=()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',o);m.textContent=o?'닫기':'메뉴'};
+// 뒤로 가기: 화면 안에서 옮길 때마다 방문 기록(history)을 남겨, 뒤로 가면 바로 앞에 보던 곳으로 감
+// 기록에 담는 것: n 이 페이지에서 몇 걸음째인지, y 스크롤, q 찾는 말(qb 찾기를 시작한 걸음), menu 메뉴 열림, 나머지는 화면마다
+const ST=()=>history.state||{},subs=[];let prev={},lastU='',leave=null,word=null;
+const setS=p=>{history.replaceState({...ST(),...p},'');prev=ST();lastU=location.href},live=()=>setS({y:scrollY,...(ST().q&&word?{q:word()}:{})});
+const menuUI=o=>{n.classList.toggle('open',o);m.setAttribute('aria-expanded',o);m.textContent=o?'닫기':'메뉴'};
+const push=(p,u)=>{if(!ST().menu)live();const {menu,y,qb,...s}=ST();if(menu){menuUI(false);history.replaceState({...s,...p},'',u)}else history.pushState({...s,...p,n:s.n+1},'',u);prev=ST();lastU=location.href};
+{const {menu,...s}=ST();history.replaceState({...s,n:s.n||0},'');prev=ST();lastU=location.href}
+const fresh=()=>{if(history.state)return;const {menu,y,qb,...s}=prev;setS({...s,n:s.n+(menu||location.href===lastU?0:1)});menuUI(false);subs.forEach(f=>f(ST(),true))};
+addEventListener('popstate',()=>{if(leave)return leave();if(!history.state)return fresh();const s=prev=ST();lastU=location.href;menuUI(!!s.menu);subs.forEach(f=>f(s,false));if(s.y!=null){const go=()=>scrollTo({top:s.y,behavior:'instant'});go();requestAnimationFrame(go)}});
+addEventListener('hashchange',fresh);addEventListener('pagehide',()=>{if(!leave)live()});
+m.onclick=()=>{if(!n.classList.contains('open')){push({menu:1});menuUI(true)}else if(ST().menu)history.back();else menuUI(false)};
+document.addEventListener('click',e=>{const l=e.target.closest('a[href]');if(!l||e.defaultPrevented||l.target||l.hasAttribute('download')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!/^(https?|file):$/.test(l.protocol))return;if(ST().menu){e.preventDefault();menuUI(false);location.replace(l.href)}else live()});
+// 찾기 칸: 찾기를 시작하면 한 걸음. 뒤로 가면 찾기 전 화면
+const finder=(w,run)=>{let clr=false;word=()=>w.value;w.oninput=()=>{const on=!!w.value.trim();if(on&&!ST().q)push({q:w.value,qb:1});else if(!on&&ST().q){if(ST().qb){clr=true;history.back()}else setS({q:''})}run()};
+ return s=>{if(clr){clr=false;if(w.value.trim())push({q:w.value,qb:1});return true}const v=s.q||'';if(w.value!==v){w.value=v;run()}}};
 
 // 휴대폰: 옆으로 밀어 넘기기. 옆으로 미는 표나 입력 칸 위에서는 하지 않음
 function swipe(f){let x,y,t=0;const M=$('#main');M.addEventListener('touchstart',e=>{t=0;if(e.touches.length>1||e.target.closest('input,select,textarea,.tabs,.seg,.stage'))return;for(let n=e.target;n&&n!==M;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;x=e.touches[0].clientX;y=e.touches[0].clientY;if(x>24&&x<innerWidth-24)t=Date.now()},{passive:true});
@@ -16,11 +30,11 @@ if(ts.length){const names=[...new Set(ts.map(e=>e.dataset.tab))],par=[...new Set
  const show=i=>{cur=i;ts.forEach(e=>e.classList.toggle('on',e.dataset.tab===names[i]));par.forEach(s=>s.classList.toggle('off',!s.querySelector('.on')));
   $$('button',in_).forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});const b=in_.children[i];in_.scrollTo({left:b.offsetLeft-(in_.clientWidth-b.offsetWidth)/2});
   foot.hidden=i===names.length-1;nb.textContent='다음: '+(names[i+1]||'')};
- const go=i=>{const d=i>cur?1:-1;show(i);if(ph.matches&&!still.matches)ts.forEach(e=>e.classList.contains('on')&&e.animate([{opacity:.25,transform:`translateX(${d*26}px)`},{opacity:1,transform:'none'}],{duration:210,easing:'cubic-bezier(.2,.7,.3,1)'}));history.replaceState({...history.state,tab:i},'');if(ph.matches){const h=$('header.top').offsetHeight;scrollTo({top:top.offsetTop-h+1,behavior:still.matches||top.getBoundingClientRect().top<h?'instant':'smooth'})}};
+ const go=i=>{const d=i>cur?1:-1;if(i!==cur&&ph.matches)push({tab:i,qd:0},location.pathname+location.search);show(i);if(ph.matches&&!still.matches)ts.forEach(e=>e.classList.contains('on')&&e.animate([{opacity:.25,transform:`translateX(${d*26}px)`},{opacity:1,transform:'none'}],{duration:210,easing:'cubic-bezier(.2,.7,.3,1)'}));setS({tab:i});if(ph.matches){const h=$('header.top').offsetHeight;scrollTo({top:top.offsetTop-h+1,behavior:still.matches||top.getBoundingClientRect().top<h?'instant':'smooth'})}};
  names.forEach((n,i)=>{const b=mk('button','',n);b.type='button';b.onclick=()=>go(i);in_.append(b)});nb.onclick=()=>{go(cur+1);in_.children[cur].focus({preventScroll:true})};
  bar.append(in_);foot.append(nb);first.before(top,bar);if(names.length<5)bar.classList.add('few');swipe(d=>{const i=cur+d;if(i>=0&&i<names.length)go(i)});ts[ts.length-1].closest('section').after(foot);document.body.classList.add('tabbed');
  const byHash=()=>{let e=null;try{e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}const s=e&&e.closest('[data-tab]');if(!s)return false;show(names.indexOf(s.dataset.tab));if(ph.matches)requestAnimationFrame(()=>e.scrollIntoView({block:'start'}));return true};
- if(!byHash())show(Math.min(names.length-1,Math.max(0,history.state?.tab||0)));addEventListener('hashchange',byHash)}
+ if(ST().tab!=null||!byHash())show(Math.min(names.length-1,Math.max(0,ST().tab||0)));setS({tab:cur});subs.push((s,f)=>{if(f){byHash();setS({tab:cur})}else if(s.tab!=null&&s.tab!==cur)show(s.tab)})}
 
 // 본인부담금 계산 (보건복지부 2026년 기준)
 const c=$('#calc');
@@ -51,36 +65,38 @@ if(f){let k='phq',last=null,at=0,tap=0,tm=0;
  // 휴대폰: 한 문항씩 보여 주고, 손으로 고르면 다음 문항으로
  const qs=()=>$$('.q',f),near=(i,d)=>{const n=T[k].q.length;do i+=d;while(i>=0&&i<n&&skip(i));return i},
   turn=i=>{clearTimeout(tm);at=i;qs().forEach((q,j)=>q.classList.toggle('cur',j===i));$('#qp').disabled=near(i,-1)<0;$('#qn').disabled=near(i,1)>=T[k].q.length;const end=$('#qn').disabled||qs().every((q,j)=>skip(j)||$(`[name=q${j}]:checked`,f));f.classList.toggle('end',end)},
-  move=d=>{const i=near(at,d);if(i<0||i>=T[k].q.length)return;turn(i);const y=$('.prog',f).getBoundingClientRect().top;if(ph.matches&&(y<120||y>innerHeight*.5))scrollTo({top:scrollY+y-140,behavior:'instant'})};
+  move=d=>{const i=near(at,d);if(i<0||i>=T[k].q.length)return;if(d<0&&ST().qd>0){clearTimeout(tm);history.back();return}if(d>0&&ph.matches)push({at:i,qd:(ST().qd||0)+1});else setS({at:i});turn(i);const y=$('.prog',f).getBoundingClientRect().top;if(ph.matches&&(y<120||y>innerHeight*.5))scrollTo({top:scrollY+y-140,behavior:'instant'})};
  const pts=(t,i,j)=>t.o?(Array.isArray(t.o[i][j])?t.o[i][j][1]:j):t.yn?((t.rev.includes(i)?j===1:j===0)?1:0):t.rev&&t.rev.includes(i)?3-j:j;
  const skip=i=>k==='audit'&&i>0&&i<8&&$('[name=q0]:checked',f)?.dataset.j==='0';
  const draw=()=>{const t=T[k];$$('.kinfo').forEach(x=>x.hidden=x.dataset.k!==k);$('#lead').textContent=t.lead;$('#src').textContent='출처: '+t.src;
   $('#qs').innerHTML=t.q.map((q,i)=>`<fieldset class="q"><legend>${i+1}. ${q}</legend><div class="seg">${(t.o?t.o[i]:t.a).map((a,j)=>`<label><input type="radio" name="q${i}" data-j="${j}" value="${pts(t,i,j)}"><span>${Array.isArray(a)?a[0]:a}</span></label>`).join('')}</div></fieldset>`).join('');
   $('#res').hidden=true;$('#cerr').textContent='';prog();turn(0)};
  const prog=()=>{const n=T[k].q.length;let d=0;T[k].q.forEach((_,i)=>{const h=skip(i);$$('.q',f)[i].hidden=h;if(h||$(`[name=q${i}]:checked`,f))d++});$('#prog').textContent=`${n}문항 중 ${d}개 답함`;$('#bar').style.width=d/n*100+'%'};
- $$('[name=kind]').forEach(r=>r.onchange=()=>{k=r.value;draw()});
- $('#qs').addEventListener('pointerdown',()=>{tap=Date.now()});$('#qs').onchange=()=>{$('#res').hidden=true;$('#cerr').textContent='';prog();turn(at);if(ph.matches&&Date.now()-tap<800){clearTimeout(tm);tm=setTimeout(()=>move(1),260)}};
+ $$('[name=kind]').forEach(r=>r.onchange=()=>{push({k:r.value,at:0,qd:0,res:0});k=r.value;draw()});
+ $('#qs').addEventListener('pointerdown',()=>{tap=Date.now()});$('#qs').onchange=()=>{$('#res').hidden=true;if(ST().res)setS({res:0});$('#cerr').textContent='';prog();turn(at);if(ph.matches&&Date.now()-tap<800){clearTimeout(tm);tm=setTimeout(()=>move(1),260)}};
  $('#qp').onclick=()=>move(-1);$('#qn').onclick=()=>move(1);
- const want=location.hash.slice(1);if(Object.hasOwn(T,want)){k=want;$(`[name=kind][value=${k}]`).checked=true}
- draw();
+ const want=ST().k||location.hash.slice(1);if(Object.hasOwn(T,want))k=want;$(`[name=kind][value=${k}]`).checked=true;
+ draw();setS({k,at:0,qd:0,res:0});
+ subs.push((s,fr)=>{if(fr){const w=location.hash.slice(1);if(Object.hasOwn(T,w)&&w!==k){k=w;$(`[name=kind][value=${k}]`).checked=true;draw();setS({k,at:0,qd:0,res:0})}return}clearTimeout(tm);if(s.k&&s.k!==k){k=s.k;$(`[name=kind][value=${k}]`).checked=true;draw()}let i=Math.min(s.at||0,T[k].q.length-1);if(skip(i))i=near(i,-1);turn(i);$('#res').hidden=!(s.res&&last&&last.n===T[k].n)});
  $('#go').onclick=()=>{try{sessionStorage.setItem('chk',JSON.stringify(last))}catch{}};
  f.onsubmit=e=>{e.preventDefault();const t=T[k],v=t.q.map((_,i)=>skip(i)?0:$(`[name=q${i}]:checked`,f)),x=v.indexOf(null);
-  if(x>=0){$('#cerr').textContent=`${x+1}번 문항에 답해 주세요.`;turn(x);$(`[name=q${x}]`,f).focus();return}
+  if(x>=0){$('#cerr').textContent=`${x+1}번 문항에 답해 주세요.`;setS({at:x});turn(x);$(`[name=q${x}]`,f).focus();return}
   $('#cerr').textContent='';const s=v.reduce((a,i)=>a+(i?+i.value:0),0),[,lv,msg]=t.b.find(z=>s<=z[0]);
   last={n:t.n,s,max:t.max};$('#rname').textContent=t.n;$('#score').textContent=`${s}점 / ${t.max}점`;$('#mean').textContent=msg;$('#rbar').style.width=s/t.max*100+'%';
   const al=k==='audit';
   $('#next').textContent=al?['지금의 음주 습관을 잘 지켜 주세요. 여성과 65세 이상은 더 적은 양에도 영향을 받을 수 있습니다.','지금 줄이면 문제를 막을 수 있습니다. 술을 마시게 되는 이유를 상담에서 함께 찾아볼 수 있습니다.','혼자 줄이기 어렵다면 도움을 받으실 때입니다. 센터나 아래 전문기관에 연락해 주세요.','전주시중독관리통합지원센터나 정신건강의학과에 먼저 연락해 주세요. 오래 많이 드셨다면 갑자기 끊을 때 몸이 떨리거나 경련이 올 수 있으니 의료진과 함께 줄이시는 것이 안전합니다.'][lv]
    :['점수가 낮아도 힘든 마음이 이어진다면 상담을 받아 보실 수 있습니다.','힘든 상태가 2주 넘게 이어지거나 일상이 버겁다면 상담을 권합니다.','전문가와 이야기해 보시기를 권합니다. 정부가 비용을 지원하는 심리상담을 이용하실 수 있는지 센터가 함께 확인해 드립니다.','혼자 견디지 마시고 전문가의 도움을 받으시기를 권합니다. 센터에 연락하시면 상담과 진료 가운데 필요한 도움을 함께 찾겠습니다.'][lv];
   $('#adc').hidden=!(al&&lv>0);const self=k==='phq'&&+v[8].value>0;$('#risk').hidden=!(self||lv===3);$('#risk1').textContent=self?'스스로를 해치고 싶은 생각이 있다고 답하셨습니다. 혼자 견디지 마시고 지금':'죽고 싶거나 스스로를 해치고 싶은 생각이 든다면 지금';
-  $('#go').href='apply.html?s='+t.s;const r=$('#res');r.hidden=false;r.focus({preventScroll:true});r.scrollIntoView({block:'start'})}}
+  $('#go').href='apply.html?s='+t.s;if(!ST().res)push({res:1});const r=$('#res');r.hidden=false;r.focus({preventScroll:true});r.scrollIntoView({block:'start'})}}
 
 // 신청서
 const MAIL='https://script.google.com/macros/s/AKfycbwP2LYtGCuPUcDLyoEi5oI-OOk1Btr_kKmny4Rctxo0AUZZ0afmf75OXxfLvLkN413G/exec';
-const a=$('#apply');
+const a=$('form#apply');
 if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=$(`[name=service][data-k="${CSS.escape(want)}"]`,a);if(i)i.checked=true}
  let ck=null;try{ck=JSON.parse(sessionStorage.getItem('chk'))}catch{}
  if(ck&&ck.n){$('#chk-box').hidden=false;$('#chk-text').textContent=`${ck.n} ${ck.s}점 / ${ck.max}점`}
  const bad=(el,msg)=>{const e=$('#e-'+el);e.textContent=msg;const i=$(`[name=${el}]`,a);i.setAttribute('aria-invalid',!!msg);return msg?i:null};
+ setS({done:0});subs.push(s=>{const k=$('#done');if(!$('#ok').hidden)return;if(!s.done&&!k.hidden){k.hidden=true;a.hidden=false;$('#name').focus({preventScroll:true})}else if(s.done&&$('#msg').textContent){a.hidden=true;k.hidden=false}});
  a.onsubmit=async e=>{e.preventDefault();const d=new FormData(a),ph=(d.get('phone')||'').replace(/\D/g,'');
   const errs=[bad('name',d.get('name').trim()?'':'성함을 입력해 주세요.'),bad('phone',/^0\d{8,10}$/.test(ph)?'':'연락받으실 전화번호를 확인해 주세요.'),bad('region',d.get('region')?'':'거주 지역을 선택해 주세요.'),bad('service',d.get('service')?'':'관심 있는 서비스를 선택해 주세요.'),bad('agree1',d.get('agree1')?'':'동의하셔야 접수할 수 있습니다.')].filter(Boolean);
   if(errs.length){errs[0].focus();return}
@@ -91,22 +107,24 @@ if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=
   const x=t.join('\n'),ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent),k=$('#done');
   $('#msg').textContent=x;$('#sms').href='sms:01056253156'+(ios?'&':'?')+'body='+encodeURIComponent(x);$('#eml').href='mailto:kdw4203@naver.com?subject='+encodeURIComponent('[청향] 상담 신청')+'&body='+encodeURIComponent(x.replace(/\n/g,'\r\n'));$('#cpd').textContent='';
   $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(x);$('#cpd').textContent='복사했습니다. 문자나 메일에 붙여 넣어 보내 주세요.'}catch{getSelection().selectAllChildren($('#msg'));$('#cpd').textContent='위 내용을 길게 눌러 복사해 주세요.'}};
-  $('#back').onclick=()=>{k.hidden=true;a.hidden=false;$('#name').focus()};
+  $('#back').onclick=()=>history.back();
   let fail=false;
   if(d.get('agree2')){const b=$('button[type=submit]',a);if(b.disabled)return;b.disabled=true;b.textContent='보내는 중입니다';
    let ok=false;try{const r=await fetch(MAIL,{method:'POST',body:JSON.stringify({text:x}),signal:AbortSignal.timeout(20000)});ok=(await r.json()).ok===true}catch{}
    b.disabled=false;b.textContent='상담 신청하기';
    if(ok){try{sessionStorage.removeItem('chk')}catch{}const o=$('#ok');a.hidden=true;o.hidden=false;o.focus({preventScroll:true});o.scrollIntoView({block:'start'});return}fail=true}
   $('#why').textContent=(fail?'메일이 제대로 전달됐는지 확인하지 못했습니다. ':'아직 접수되지 않았습니다. ')+'아래 단추를 누르면 신청 내용이 적힌 문자나 메일이 열립니다. 거기서 「보내기」를 누르시면 센터로 전달됩니다.';
-  try{sessionStorage.removeItem('chk')}catch{}a.hidden=true;k.hidden=false;k.focus({preventScroll:true});k.scrollIntoView({block:'start'})}}
+  try{sessionStorage.removeItem('chk')}catch{}push({done:1});a.hidden=true;k.hidden=false;k.focus({preventScroll:true});k.scrollIntoView({block:'start'})}}
 
 // 마음 정보 게시판: 분류, 찾기, 페이지 넘기기
 const bd=$('#board');
 if(bd){const it=$$('.posts li',bd),q=$('#bq'),pg=$('.pager',bd),PER=8;let n=1;
  const draw=()=>{const c=$('[name=cat]:checked',bd).value,k=q.value.replace(/\s/g,'').toLowerCase(),hit=it.filter(l=>(c==='전체'||l.dataset.c===c)&&(!k||l.textContent.replace(/\s/g,'').toLowerCase().includes(k))),last=Math.max(1,Math.ceil(hit.length/PER));n=Math.min(n,last);
   it.forEach(l=>{const i=hit.indexOf(l);l.hidden=i<(n-1)*PER||i>=n*PER});$('#bn').textContent=hit.length?`글 ${hit.length}개, ${n} / ${last}쪽`:'찾는 글이 없습니다. 다른 낱말로 찾아보세요.';
-  pg.replaceChildren(...(last>1?[...Array(last)].map((_,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label',i+1+'쪽');if(i+1===n)b.setAttribute('aria-current','page');b.onclick=()=>{n=i+1;draw();bd.scrollIntoView();$('[aria-current]',pg).focus({preventScroll:true})};return b}):[]))};
- q.oninput=()=>{n=1;draw()};$$('[name=cat]',bd).forEach(r=>r.onchange=()=>{n=1;$$('.cat-info',bd).forEach(x=>x.hidden=x.dataset.c!==r.value);draw()});draw()}
+  pg.replaceChildren(...(last>1?[...Array(last)].map((_,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label',i+1+'쪽');if(i+1===n)b.setAttribute('aria-current','page');b.onclick=()=>{if(i+1!==n)push({pg:i+1});n=i+1;draw();bd.scrollIntoView();$('[aria-current]',pg).focus({preventScroll:true})};return b}):[]))};
+ const cat=v=>{$$('[name=cat]',bd).forEach(r=>r.checked=r.value===v);$$('.cat-info',bd).forEach(x=>x.hidden=x.dataset.c!==v)},C0=$('[name=cat]:checked',bd).value;
+ const fd=finder(q,()=>{n=1;setS({pg:1});draw()}),back=s=>{if(fd({q:s.q}))return;cat(s.cat||C0);n=s.pg||1;draw()};
+ $$('[name=cat]',bd).forEach(r=>r.onchange=()=>{push({cat:r.value,pg:1});n=1;cat(r.value);draw()});{const s=ST();q.value='';cat(s.cat||C0);if(s.q)q.value=s.q;n=s.pg||1;draw()}subs.push((s,f)=>f||back(s))}
 
 // 마음 쉼터
 const bg=$('#bgo');
@@ -186,25 +204,26 @@ else if(vt){
  const kdf=async(pw,salt,n)=>{const f=hmac(enc(pw));let u=f(cat(salt,Uint8Array.of(0,0,0,1)));const r=u.slice();for(let i=1;i<n;i++){u=f(u);for(let j=0;j<32;j++)r[j]^=u[j];if(i%8000===0)await new Promise(z=>setTimeout(z))}return r};
  const part=e=>{const raw=b64(e.textContent.trim());return{salt:raw.subarray(0,16),iv:raw.subarray(16,32),mac:raw.subarray(32,64),ct:raw.subarray(64)}},V1=part(vt),{salt}=V1,v2=$('#vault2'),V2=v2&&part(v2);
  const open=(k,{salt,iv,mac,ct}=V1)=>{const f=hmac(k),t=hmac(f(enc('mac')))(cat(salt,iv,ct));let bad=0;for(let i=0;i<32;i++)bad|=t[i]^mac[i];if(bad)return null;const s=hmac(f(enc('enc'))),o=new Uint8Array(ct.length),c=new Uint8Array(20);c.set(iv);const v=new DataView(c.buffer);for(let i=0;i<o.length;i+=32){v.setUint32(16,i/32);const x=s(c);for(let j=0;j<32&&i+j<o.length;j++)o[i+j]=ct[i+j]^x[j]}return new TextDecoder().decode(o)};
- const SK='staffkey',store=(f,d)=>{try{return f()}catch{return d}},out=()=>{const t=tok();if(t&&DROP)navigator.sendBeacon(DROP,JSON.stringify({a:'out',t:t.t}));tok(null);store(()=>sessionStorage.removeItem(SK));location.replace(location.pathname)};
+ const SK='staffkey',store=(f,d)=>{try{return f()}catch{return d}},out=()=>{const t=tok();if(t&&DROP)navigator.sendBeacon(DROP,JSON.stringify({a:'out',t:t.t}));tok(null);store(()=>sessionStorage.removeItem(SK));$('#main').replaceChildren();const k=ST().n||0;let d=false;leave=()=>{if(d)return;d=true;location.replace(location.pathname)};if(k){history.go(-k);setTimeout(leave,600)}else leave()};
  const enter=html=>{$('#gate').remove();vt.remove();if(v2)v2.remove();const box=document.createElement('div');box.innerHTML=html;$('#main').append(box);document.body.classList.add('manual');document.title='직원 업무 매뉴얼 | 청향심리상담센터';stack(box);
   const tk=tok(),isB=!!(tk&&tk.role==='boss');if(isB){const d=el('section',{className:'mp',id:'m-boss',tabIndex:-1});d.dataset.g='센터장';d.dataset.t='받은 서류';d.innerHTML='<h2>받은 서류</h2><p class="lead">직원이 보낸 서류입니다. 센터장 비밀번호로 들어왔을 때만 보입니다.</p><div></div>';$('#kb',box).prepend(d);boss(d.lastChild);
    // 센터장만 보는 장: 열쇠는 서버가 센터장 로그인 때만 줌
    const h2=tk.bk&&V2&&store(()=>open(hmac(enc(tk.bk))(cat(V2.salt,Uint8Array.of(0,0,0,1))),V2),null);if(h2)d.insertAdjacentHTML('afterend',h2);$('.man-top h1',box).textContent='센터장 화면'}sender($('#sub',box));
   const S=$$('.mp',box),nav=$('.man-nav',box),pick=$('#pick'),w=$('#find'),kb=$('#kb'),nb=$('#mnext');let cur=0;
   const gs=[...new Set(S.map(s=>s.dataset.g))];gs.forEach(g=>{const h=document.createElement('p');h.textContent=g;const u=document.createElement('ul'),og=document.createElement('optgroup');og.label=g;S.forEach((s,i)=>{if(s.dataset.g!==g)return;const l=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.t;a.dataset.i=i;l.append(a);u.append(l);const o=new Option(s.dataset.t,i);og.append(o)});nav.append(h,u);pick.append(og)});
-  const show=(i,mv)=>{cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;$$('.quick button',box).forEach(b=>b.dataset.id===S[i].id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){history.replaceState(null,'','#'+S[i].id);const y=kb.getBoundingClientRect().top+scrollY-(ph.matches?$('header.top').offsetHeight+$('.pick',box).offsetHeight:100);if(scrollY>y||ph.matches)scrollTo({top:y,behavior:'instant'});if(ph.matches&&!still.matches)S[i].animate([{opacity:.3},{opacity:1}],{duration:180});S[i].focus({preventScroll:true})}};
+  const show=(i,mv,rec=mv)=>{if(rec&&(i!==cur||w.value))push({q:'',f:null},'#'+S[i].id);cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;$$('.quick button',box).forEach(b=>b.dataset.id===S[i].id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){const y=kb.getBoundingClientRect().top+scrollY-(ph.matches?$('header.top').offsetHeight+$('.pick',box).offsetHeight:100);if(scrollY>y||ph.matches)scrollTo({top:y,behavior:'instant'});if(ph.matches&&!still.matches)S[i].animate([{opacity:.3},{opacity:1}],{duration:180});S[i].focus({preventScroll:true})}};
   const search=()=>{const k=w.value.trim().toLowerCase().split(/\s+/).filter(Boolean);kb.classList.toggle('finding',!!k.length);let n=0;S.forEach(s=>{const t=s.dataset.t.replace(/\s/g,'').toLowerCase();let c=0;$$('.mu',s).forEach(e=>{const x=e.textContent.replace(/\s/g,'').toLowerCase(),hit=!k.length||k.some(a=>x.includes(a))&&k.every(a=>x.includes(a)||t.includes(a));e.hidden=!hit;if(hit)c++});s.hidden=!c;n+=c});$('#found').textContent=!k.length?'':n?`${n}개 항목을 찾았습니다.`:'찾는 내용이 없습니다. 다른 낱말로 찾아보세요.'};
   // 휴대폰: 항목 제목만 모아 보여 주고 누르면 펼침 (한 번에 하나)
-  const lay=S.map(s=>{const U=$$('.mu',s).filter(e=>e.matches('div')&&$('h3',e)&&$('h3',e).parentElement===e);U.forEach(e=>{const h=$('h3',e),b=document.createElement('button');b.type='button';b.className='fb';b.append(...h.childNodes);h.append(b);e.classList.add('fold');b.onclick=()=>{if(!ph.matches)return;const o=!e.classList.contains('open');if(o)$$('.mu',s).forEach(x=>x!==e&&(x.matches('details')?x.open=false:fold(x,false)));fold(e,o);if(o)near(e)}});$$('details.mu',s).forEach(d=>$('summary',d).addEventListener('click',()=>{if(ph.matches&&!d.open){$$('.mu',s).forEach(x=>x!==d&&(x.matches('details')?x.open=false:fold(x,false)));requestAnimationFrame(()=>near(d))}}));return U});
+  const lay=S.map(s=>{const U=$$('.mu',s).filter(e=>e.matches('div')&&$('h3',e)&&$('h3',e).parentElement===e);U.forEach(e=>{const h=$('h3',e),b=document.createElement('button');b.type='button';b.className='fb';b.append(...h.childNodes);h.append(b);e.classList.add('fold');b.onclick=()=>{if(!ph.matches)return;const o=!e.classList.contains('open');setS({f:o?U.indexOf(e):-1});if(o)$$('.mu',s).forEach(x=>x!==e&&(x.matches('details')?x.open=false:fold(x,false)));fold(e,o);if(o)near(e)}});$$('details.mu',s).forEach(d=>$('summary',d).addEventListener('click',()=>{if(ph.matches&&!d.open){$$('.mu',s).forEach(x=>x!==d&&(x.matches('details')?x.open=false:fold(x,false)));requestAnimationFrame(()=>near(d))}}));return U});
   function fold(e,o){if(!e.classList.contains('fold'))return;e.classList.toggle('open',o);$('.fb',e)?.setAttribute('aria-expanded',!!o)}
   function near(e){const y=e.getBoundingClientRect().top,h=$('header.top').offsetHeight+$('.pick',box).offsetHeight+6;if(y<h||y>innerHeight*.45)scrollTo({top:scrollY+y-h,behavior:still.matches?'instant':'smooth'})}
   const lay2=()=>lay.forEach(U=>U.forEach((e,i)=>{$('.fb',e).disabled=!ph.matches;fold(e,i===0)}));lay2();ph.addEventListener('change',lay2);
   const mb=document.createElement('div');mb.className='quick';mb.setAttribute('role','navigation');mb.setAttribute('aria-label','직원 빠른 메뉴');const go2=id=>{const i=S.findIndex(s=>s.id===id);if(i>=0)show(i,true)};
   [['오늘 할 일','M5 12.5l4.500 4.500L19 7.500','m-today'],['50분','M12 7v5.500l3.500 2M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17z','m-p-how'],['위기 대응','M12 4 3.500 19.500h17zM12 10v4.500M12 17.200v.1','m-risk'],['서류 제출','M12 15V4.500M8 8l4-4 4 4M5 14v5.500h14V14','m-send'],['목차','M5 7h14M5 12h14M5 17h9','']].forEach(([t,d,id])=>{const a=document.createElement('button');a.type='button';a.innerHTML=`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg><span>${t}</span>`;a.dataset.id=id;a.onclick=()=>{if(id)go2(id);else{pick.focus();try{pick.showPicker()}catch{}}};mb.append(a)});
   $('.man',box).append(mb);swipe(d=>{if(!w.value&&S[cur+d])show(cur+d,true)});
-  w.oninput=search;nav.onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();show(+a.dataset.i,true)}};pick.onchange=()=>show(+pick.value,true);nb.onclick=()=>show(cur+1,true);$('#mprint').onclick=()=>{const d=$$('details:not([open])',S[cur]);d.forEach(x=>x.open=true);print();d.forEach(x=>x.open=false)};$('#out').onclick=out;
-  const byHash=()=>{const i=S.findIndex(s=>'#'+s.id===location.hash);return i<0?0:i};show(byHash());addEventListener('hashchange',()=>requestAnimationFrame(()=>show(byHash(),true)));
+  const fd=finder(w,search);nav.onclick=e=>{const a=e.target.closest('a');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();show(+a.dataset.i,true)}};pick.onchange=()=>show(+pick.value,true);nb.onclick=()=>show(cur+1,true);$('#mprint').onclick=()=>{const d=$$('details:not([open])',S[cur]);d.forEach(x=>x.open=true);print();d.forEach(x=>x.open=false)};$('#out').onclick=out;
+  const byHash=()=>S.findIndex(s=>'#'+s.id===location.hash);{const s=ST();show(Math.max(0,byHash()));if(s.q){w.value=s.q;search()}if(ph.matches&&s.f!=null)lay[cur].forEach((e,i)=>fold(e,i===s.f))}
+  subs.push((s,fr)=>{const i=byHash();if(fr){if(i>=0){setS({q:'',f:null});requestAnimationFrame(()=>show(i,true,false))}return}if(fd(s))return;const j=Math.max(0,i);if(j!==cur){show(j,s.y==null,false);if(s.q){w.value=s.q;search()}}});
   $('#made').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);$('#until').textContent=y?new Date(y,m-1,d+119).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'날짜를 골라 주세요'};
   // 점검 표시: 이 기기에만 저장, 기간이 바뀌면 비움
   const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);const ds=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,per={d:ds(now),w:ds(mon),m:`${now.getFullYear()}-${now.getMonth()+1}`,h:`${now.getFullYear()}-${now.getMonth()<6?1:2}`,y:''+now.getFullYear(),x:'x'};
