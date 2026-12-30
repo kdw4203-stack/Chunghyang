@@ -173,3 +173,5 @@ nav.man-nav{display:block;position:static;border:0;padding:0;background:none}.ma
 .mp h2{font-size:26px}.mp .lead{font-size:16.5px;margin:6px 0 20px}.mp .box,.mp .calc{padding:22px 18px}.man-foot .btn{width:100%}}
 @media print{.note-bar,header.top,footer,.man-top,.man aside,.man-foot,.skip{display:none!important}.man-in{display:block;padding:0}.mp .box,.mp details{break-inside:avoid;box-shadow:none}.mp details>div{display:block}body{font-size:12pt}}
 .login{grid-template-columns:minmax(0,1fr)}header.top{background:var(--paper)}.hero .btn.line{background:rgba(255,255,255,.88)}.hero .org,.login .org{color:var(--deep)}
+
+.origin{font:600 clamp(23px,3vw,31px)/1.5 var(--serif);color:var(--deep);margin-bottom:26px;word-break:keep-all}.origin span{display:block;font-size:15.5px;font-weight:500;line-height:1.6;color:var(--sub);margin-top:8px}
