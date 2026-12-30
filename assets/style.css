@@ -288,3 +288,4 @@ html:has(.toc[open]){overflow:hidden}
 .doc .nb{white-space:nowrap}.doc .sg{text-align:right}.doc .ws tbody th{font-weight:600}.doc .ws.q5 td,.doc .ws.q5 thead th{text-align:center}.doc .ws.q5 tbody th{font-weight:500}@media print{body.pone .pon.doc h3{font-size:22pt}.pon.doc .pbd{font-size:11pt;line-height:1.55}.pon.doc h4{font-size:13pt;margin:4mm 0 1.5mm;break-after:avoid}.pon.doc p{margin:0 0 1.8mm}.pon.doc .list{margin:0 0 2mm}.pon.doc .list li{margin:0 0 .8mm}.pon.doc .ws{font-size:10.5pt}.pon.doc .ws th,.pon.doc .ws td{padding:1.4mm 2mm}.pon.doc tr,.pon.doc .sg{break-inside:avoid}}
 .doc .pbd{overflow-wrap:anywhere}
 @media(max-width:360px){.doc .ws .nb{white-space:normal;overflow-wrap:anywhere}}
+.priv .ws{margin:12px 0 4px}.priv .ws tbody th{font-weight:600}.priv .nb{white-space:nowrap}.priv .box>p{margin-top:10px}.priv details summary{cursor:pointer;font-weight:600;padding:12px 0}@media(max-width:820px){.priv .box{padding:20px 16px}}
