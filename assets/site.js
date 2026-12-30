@@ -95,13 +95,6 @@ if(a){const want=new URLSearchParams(location.search).get('s');if(want){const i=
   $('#why').textContent=(fail?'메일이 제대로 전달됐는지 확인하지 못했습니다. ':'아직 접수되지 않았습니다. ')+'아래 단추를 누르면 신청 내용이 적힌 문자나 메일이 열립니다. 거기서 「보내기」를 누르시면 센터로 전달됩니다.';
   try{sessionStorage.removeItem('chk')}catch{}a.hidden=true;k.hidden=false;k.focus({preventScroll:true});k.scrollIntoView({block:'start'})}}
 
-// 직원 업무 안내: 찾기와 만료일
-const w=$('#find');
-if(w){const all=$$('#kb details');
- w.oninput=()=>{const k=w.value.replace(/\s/g,'').toLowerCase();$('#kb').classList.toggle('finding',!!k);let c=0;all.forEach(d=>{const hit=!k||(d.textContent+d.closest('.kb').querySelector('h2').textContent).replace(/\s/g,'').toLowerCase().includes(k);d.hidden=!hit;if(hit)c++});
-  $$('.kb').forEach(g=>g.hidden=!g.querySelector('details:not([hidden])'));$('#found').textContent=!k?'':c?`${c}개 항목을 찾았습니다.`:'찾는 내용이 없습니다. 다른 낱말로 찾아보세요.'};
- $('#made').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);$('#until').textContent=y?new Date(y,m-1,d+119).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'날짜를 골라 주세요'}}
-
 // 마음 정보 게시판: 분류, 찾기, 페이지 넘기기
 const bd=$('#board');
 if(bd){const it=$$('.posts li',bd),q=$('#bq'),pg=$('.pager',bd),PER=8;let n=1;
@@ -117,5 +110,42 @@ if(bg){let t,run=false;const br=$('#br'),bt=$('#bt'),stop=m=>{clearTimeout(t);ru
  const W=['오늘 하루도 버텨 낸 것만으로 충분합니다.','천천히 가도 괜찮습니다.','힘들다고 말하는 것은 약한 것이 아닙니다.','지금의 마음이 언제까지나 이대로는 아닙니다.','쉬는 것도 오늘 해야 할 일입니다.','도움을 받아도 되는 사람입니다, 당신은.'];let w=0;$('#wgo').onclick=()=>{$('#word').textContent=W[w=(w+1)%W.length]}}
 
 // 휴대폰에서 글 표를 카드 모양으로
-$$('table').forEach(t=>{const h=$$('thead tr',t);if(h.length!==1||$('.n',t))return;const n=$$('th',h[0]).map(x=>x.textContent);if(n.length<3)return;t.classList.add('stack');$$('tbody tr',t).forEach(r=>[...r.children].forEach((c,j)=>{if(j)c.dataset.l=n[j]}))});
+const stack=r=>$$('table',r).forEach(t=>{const h=$$('thead tr',t);if(h.length!==1||$('.n',t))return;const n=$$('th',h[0]).map(x=>x.textContent);if(n.length<3)return;t.classList.add('stack');$$('tbody tr',t).forEach(r=>[...r.children].forEach((c,j)=>{if(j)c.dataset.l=n[j]}))});stack(document);
+
+// 직원 화면: 매뉴얼은 잠긴 채로 올라와 있고, 비밀번호가 맞을 때만 이 브라우저 안에서 풀림. 비밀번호는 어디로도 보내지 않음
+const vt=$('#vault');
+if(vt){
+ const K=new Uint32Array(64),H0=new Uint32Array(8);{const frac=x=>(x-Math.floor(x))*2**32;let n=2,i=0;while(i<64){let pr=true;for(let d=2;d*d<=n;d++)if(n%d===0){pr=false;break}if(pr){if(i<8)H0[i]=frac(Math.sqrt(n));K[i++]=frac(Math.cbrt(n))}n++}}
+ const W=new Uint32Array(64),comp=(h,b,o)=>{for(let i=0;i<16;i++)W[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];
+  for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^y>>>10)|0}
+  let a=h[0],c=h[1],d=h[2],e=h[3],f=h[4],g=h[5],m=h[6],n=h[7];
+  for(let i=0;i<64;i++){const t1=n+((f>>>6|f<<26)^(f>>>11|f<<21)^(f>>>25|f<<7))+(f&g^~f&m)+K[i]+W[i]|0,t2=((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+(a&c^a&d^c&d)|0;n=m;m=g;g=f;f=e+t1|0;e=d;d=c;c=a;a=t1+t2|0}
+  h[0]+=a;h[1]+=c;h[2]+=d;h[3]+=e;h[4]+=f;h[5]+=g;h[6]+=m;h[7]+=n};
+ const fin=(st,msg,pre)=>{const h=st.slice(),l=msg.length,z=new Uint8Array(l+9+63&~63);z.set(msg);z[l]=128;const v=new DataView(z.buffer),bits=(l+pre)*8;v.setUint32(z.length-8,Math.floor(bits/2**32));v.setUint32(z.length-4,bits>>>0);for(let i=0;i<z.length;i+=64)comp(h,z,i);const o=new Uint8Array(32),q=new DataView(o.buffer);h.forEach((x,i)=>q.setUint32(i*4,x));return o};
+ const hmac=key=>{if(key.length>64)key=fin(H0,key,0);const mk=x=>{const b=new Uint8Array(64).fill(x);key.forEach((v,i)=>b[i]^=v);const h=H0.slice();comp(h,b,0);return h},I=mk(54),O=mk(92);return m=>fin(O,fin(I,m,64),64)};
+ const enc=s=>new TextEncoder().encode(s),cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;a.forEach(x=>{o.set(x,i);i+=x.length});return o},b64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+ const kdf=async(pw,salt,n)=>{const f=hmac(enc(pw));let u=f(cat(salt,Uint8Array.of(0,0,0,1)));const r=u.slice();for(let i=1;i<n;i++){u=f(u);for(let j=0;j<32;j++)r[j]^=u[j];if(i%8000===0)await new Promise(z=>setTimeout(z))}return r};
+ const raw=b64(vt.textContent.trim()),salt=raw.subarray(0,16),iv=raw.subarray(16,32),mac=raw.subarray(32,64),ct=raw.subarray(64);
+ const open=k=>{const f=hmac(k),t=hmac(f(enc('mac')))(cat(salt,iv,ct));let bad=0;for(let i=0;i<32;i++)bad|=t[i]^mac[i];if(bad)return null;const s=hmac(f(enc('enc'))),o=new Uint8Array(ct.length),c=new Uint8Array(20);c.set(iv);const v=new DataView(c.buffer);for(let i=0;i<o.length;i+=32){v.setUint32(16,i/32);const x=s(c);for(let j=0;j<32&&i+j<o.length;j++)o[i+j]=ct[i+j]^x[j]}return new TextDecoder().decode(o)};
+ const SK='staffkey',store=(f,d)=>{try{return f()}catch{return d}},out=()=>{store(()=>sessionStorage.removeItem(SK));location.replace(location.pathname)};
+ const enter=html=>{$('#gate').remove();vt.remove();const box=document.createElement('div');box.innerHTML=html;$('#main').append(box);document.body.classList.add('manual');document.title='직원 업무 매뉴얼 | 청향심리상담센터';stack(box);
+  const S=$$('.mp',box),nav=$('.man-nav',box),pick=$('#pick'),w=$('#find'),kb=$('#kb'),nb=$('#mnext');let cur=0;
+  const gs=[...new Set(S.map(s=>s.dataset.g))];gs.forEach(g=>{const h=document.createElement('p');h.textContent=g;const u=document.createElement('ul'),og=document.createElement('optgroup');og.label=g;S.forEach((s,i)=>{if(s.dataset.g!==g)return;const l=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.t;a.dataset.i=i;l.append(a);u.append(l);const o=new Option(s.dataset.t,i);og.append(o)});nav.append(h,u);pick.append(og)});
+  const show=(i,mv)=>{cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){history.replaceState(null,'','#'+S[i].id);const y=kb.getBoundingClientRect().top+scrollY-(innerWidth>820?100:84);if(scrollY>y)scrollTo({top:y,behavior:'instant'});S[i].focus({preventScroll:true})}};
+  const search=()=>{const k=w.value.trim().toLowerCase().split(/\s+/).filter(Boolean);kb.classList.toggle('finding',!!k.length);let n=0;S.forEach(s=>{const t=s.dataset.t.replace(/\s/g,'').toLowerCase();let c=0;$$('.mu',s).forEach(e=>{const x=e.textContent.replace(/\s/g,'').toLowerCase(),hit=!k.length||k.some(a=>x.includes(a))&&k.every(a=>x.includes(a)||t.includes(a));e.hidden=!hit;if(hit)c++});s.hidden=!c;n+=c});$('#found').textContent=!k.length?'':n?`${n}개 항목을 찾았습니다.`:'찾는 내용이 없습니다. 다른 낱말로 찾아보세요.'};
+  w.oninput=search;nav.onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();show(+a.dataset.i,true)}};pick.onchange=()=>show(+pick.value,true);nb.onclick=()=>show(cur+1,true);$('#mprint').onclick=()=>{const d=$$('details:not([open])',S[cur]);d.forEach(x=>x.open=true);print();d.forEach(x=>x.open=false)};$('#out').onclick=out;
+  const byHash=()=>{const i=S.findIndex(s=>'#'+s.id===location.hash);return i<0?0:i};show(byHash());addEventListener('hashchange',()=>show(byHash(),true));
+  $('#made').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);$('#until').textContent=y?new Date(y,m-1,d+119).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'날짜를 골라 주세요'};
+  // 점검 표시: 이 기기에만 저장, 기간이 바뀌면 비움
+  const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);const ds=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,per={d:ds(now),w:ds(mon),m:`${now.getFullYear()}-${now.getMonth()+1}`,h:`${now.getFullYear()}-${now.getMonth()<6?1:2}`,y:''+now.getFullYear(),x:'x'};
+  $$('.ck',box).forEach(u=>{const key='ck-'+u.dataset.ck,p=per[u.dataset.p],I=$$('input',u);const v=store(()=>JSON.parse(localStorage.getItem(key)),null);if(v&&v.p===p)v.c.forEach(i=>{if(I[i])I[i].checked=true});u.onchange=()=>store(()=>localStorage.setItem(key,JSON.stringify({p,c:I.flatMap((x,i)=>x.checked?[i]:[])})))});
+  // 30분 동안 쓰지 않으면 잠금
+  let last=Date.now();['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>last=Date.now(),{passive:true}));const idle=()=>{if(Date.now()-last>18e5)out()};setInterval(idle,2e4);document.addEventListener('visibilitychange',()=>document.hidden||idle())};
+ const kept=store(()=>sessionStorage.getItem(SK),null);let html=null;if(kept)html=store(()=>open(b64(kept)),null);
+ if(html)enter(html);
+ else{const f=$('#login'),pw=$('#pw'),er=$('#perr'),bt=$('button[type=submit]',f),eye=$('#eye');
+  eye.onclick=()=>{const s=pw.type==='password';pw.type=s?'text':'password';eye.textContent=s?'숨기기':'보기';eye.setAttribute('aria-pressed',s);pw.focus()};
+  f.onsubmit=async e=>{e.preventDefault();if(bt.disabled)return;const v=pw.value.normalize('NFC').toLowerCase().replace(/[\s-]/g,'');er.textContent='';pw.removeAttribute('aria-invalid');const no=m=>{er.textContent=m;pw.setAttribute('aria-invalid','true');pw.focus();pw.select()};if(!v)return no('비밀번호를 넣어 주세요.');
+   bt.disabled=true;bt.textContent='확인하는 중입니다';await new Promise(z=>setTimeout(z,30));const k=await kdf(v,salt,+vt.dataset.n),h=open(k);bt.disabled=false;bt.textContent='로그인';
+   if(!h)return no('비밀번호가 맞지 않습니다. 다시 확인해 주세요.');store(()=>sessionStorage.setItem(SK,btoa(String.fromCharCode(...k))));enter(h);scrollTo(0,0)}}}
 })();
