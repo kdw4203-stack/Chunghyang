@@ -198,10 +198,13 @@ else if(vt){
 })();
 
 // 잔잔한 음악: 누를 때만 켜짐. 켜 둔 동안은 다른 화면으로 가도 이어짐
-(()=>{const b=document.getElementById('bgm');if(!b)return;const K='bgm',get=()=>{try{return JSON.parse(sessionStorage.getItem(K))}catch(e){return null}},put=v=>{try{v?sessionStorage.setItem(K,JSON.stringify(v)):sessionStorage.removeItem(K)}catch(e){}};let a=null;const t=b.querySelector('span');
-const ui=on=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'잔잔한 음악 끄기':'잔잔한 음악 켜기');t.textContent=on?'음악 끄기':'잔잔한 음악 듣기'};
+(()=>{const b=document.getElementById('bgm');if(!b)return;const K='bgm',get=()=>{try{return JSON.parse(sessionStorage.getItem(K))}catch(e){return null}},put=v=>{try{v?sessionStorage.setItem(K,JSON.stringify(v)):sessionStorage.removeItem(K)}catch(e){}};let a=null;const top=document.querySelector('.top .wrap');
+// 글자를 가리지 않게 맨 위 메뉴 옆의 작은 스피커로 둠. 꺼짐 = X, 켜짐 = 소리 물결
+b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="currentColor"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>';
+if(top)top.insertBefore(b,top.querySelector('.menu'));
+const ui=on=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label','잔잔한 음악');b.title=on?'음악 끄기':'음악 켜기'};
 const play=at=>{if(!a){a=new Audio('assets/rest.mp3');a.loop=true;a.volume=.6;a.ontimeupdate=()=>{if(!a.paused)put({t:a.currentTime})};a.onpause=()=>ui(false);a.onplay=()=>ui(true);if(at)a.currentTime=at}return a.play()};
-b.onclick=()=>{if(a&&!a.paused){a.pause();put(null)}else play().catch(()=>{t.textContent='음악을 켜지 못했습니다'})};
-const k=get();if(k)play(k.t).catch(()=>{const go=e=>{removeEventListener('click',go,true);if(!b.contains(e.target)&&get())play(k.t).catch(()=>{})};addEventListener('click',go,true)});
+b.onclick=()=>{if(a&&!a.paused){a.pause();put(null)}else play().catch(()=>{b.title='음악을 켜지 못했습니다'})};
+ui(false);const k=get();if(k)play(k.t).catch(()=>{const go=e=>{removeEventListener('click',go,true);if(!b.contains(e.target)&&get())play(k.t).catch(()=>{})};addEventListener('click',go,true)});
 addEventListener('pagehide',()=>{if(a&&!a.paused){const c=a.currentTime;a.onpause=null;a.pause();put({t:c})}});
 document.addEventListener('visibilitychange',()=>{if(!a)return;if(document.hidden&&!a.paused){a.dataset.h=1;a.pause()}else if(!document.hidden&&a.dataset.h){delete a.dataset.h;a.play().catch(()=>{})}})})();
