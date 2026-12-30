@@ -112,9 +112,50 @@ if(bg){let t,run=false;const br=$('#br'),bt=$('#bt'),stop=m=>{clearTimeout(t);ru
 // 휴대폰에서 글 표를 카드 모양으로
 const stack=r=>$$('table',r).forEach(t=>{const h=$$('thead tr',t);if(h.length!==1||$('.n',t))return;const n=$$('th',h[0]).map(x=>x.textContent);if(n.length<3)return;t.classList.add('stack');$$('tbody tr',t).forEach(r=>[...r.children].forEach((c,j)=>{if(j)c.dataset.l=n[j]}))});stack(document);
 
-// 직원 화면: 매뉴얼은 잠긴 채로 올라와 있고, 비밀번호가 맞을 때만 이 브라우저 안에서 풀림. 비밀번호는 어디로도 보내지 않음
-const vt=$('#vault');
-if(vt){
+// 앱 설치 (보안 주소에서만 됨)
+const HOME='https://chunghyang.pages.dev/',plain=location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+if('serviceWorker' in navigator&&location.protocol!=='file:'&&!plain)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const ib=$('#inst');let ask=null;
+if(ib){const im=$('#instmsg'),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ if(matchMedia('(display-mode:standalone)').matches||navigator.standalone){ib.hidden=true;im.textContent='이미 앱으로 보고 계십니다.'}
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});addEventListener('appinstalled',()=>{ib.hidden=true;im.textContent='설치했습니다. 바탕화면에서 청향을 찾아보세요.'});
+ if(plain){im.textContent='누르면 설치할 수 있는 보안 주소로 옮겨 갑니다.'}
+ ib.onclick=async()=>{if(plain)return void(location.href=HOME+'app.html');if(ask){const a=ask;ask=null;a.prompt();const r=await a.userChoice;if(r.outcome!=='accepted')im.textContent='원하실 때 다시 눌러 주세요.';return}
+  im.textContent=ios?'아이폰은 공유 단추를 누른 뒤 「홈 화면에 추가」를 골라 주세요.':'이 브라우저에서는 단추로 설치할 수 없습니다. 아래 방법을 따라 해 주세요. 이미 설치했다면 바탕화면을 확인해 주세요.'}}
+
+// 직원 화면: 매뉴얼은 잠긴 채로 올라와 있고, 비밀번호가 맞을 때만 이 브라우저 안에서 풀림.
+// 서류 제출과 센터장 화면은 구글 앱스 스크립트(DROP)가 비밀번호를 확인함. 보안 주소(https)에서만 씀
+const vt=$('#vault'),DROP='https://script.google.com/macros/s/AKfycbzUba8SVzF3JrFNfoylYR7kme4Ta_1XVhlsvxn7ocyfZIBMZkn9tHIlpFckCCVkm44y/exec';
+if(vt&&plain)location.replace(HOME+'staff.html'+location.hash);
+else if(vt){
+ const TK='stafftoken',tok=v=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem(TK));v?sessionStorage.setItem(TK,JSON.stringify(v)):sessionStorage.removeItem(TK)}catch{return null}};
+ const api=async o=>{if(!DROP)return{ok:false,e:'off'};try{const r=await fetch(DROP,{method:'POST',body:JSON.stringify(o),signal:AbortSignal.timeout(o.a==='up'||o.a==='get'?180000:30000)});return await r.json()}catch{return{ok:false,e:'net'}}};
+ const WHY={off:'제출함을 준비하고 있습니다.',net:'인터넷 연결이 고르지 않습니다. 잠시 뒤 다시 해 주세요.',login:'로그인한 지 오래되었습니다. 로그아웃한 뒤 다시 로그인해 주세요.',wait:'여러 번 틀려 잠시 잠겼습니다. 15분 뒤에 다시 해 주세요.',pw:'비밀번호가 맞지 않습니다. 다시 확인해 주세요.',ext:'보낼 수 없는 파일 종류입니다.',size:'파일이 10MB보다 큽니다.',form:'빈칸을 채워 주세요.',many:'오늘 보낼 수 있는 수를 넘었습니다. 센터장에게 알려 주세요.'},why=r=>WHY[r.e]||'처리하지 못했습니다. 다시 해 주세요.';
+ const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e},mb=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB',ym=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+ const KIND=['서비스제공 기록지','개별관리 일지','초기상담·회원등록카드','계약·제공계획·동의서','GAF·BPRS 검사','사례회의 자료','직원교육 자료','변경·종결 서류','본인부담금 영수증','기타'],OKX=['hwp','hwpx','xls','xlsx','doc','docx','pdf','jpg','jpeg','png','heic'];
+ // 직원: 서류 보내기
+ const sender=box=>{const f=el('form',{className:'box subf',noValidate:true});f.innerHTML=`<h3>서류 보내기</h3><div class="f"><label class="t" for="swho">작성자 이름</label><input type="text" id="swho" maxlength="20" autocomplete="name"></div><div class="f"><label class="t" for="skind">서류 종류</label><select id="skind"><option value="">골라 주세요</option>${KIND.map(k=>`<option>${k}</option>`).join('')}</select></div><div class="f"><label class="t" for="smon">해당하는 달</label><input type="month" id="smon"></div><div class="f"><label class="t" for="sfile">파일 (한 번에 5개, 하나에 10MB까지)</label><input type="file" id="sfile" multiple accept="${OKX.map(x=>'.'+x).join(',')}"></div><div class="f"><label class="t" for="smemo">센터장에게 남길 말 (선택)</label><input type="text" id="smemo" maxlength="200" placeholder="이용자 이름은 적지 마세요"></div><button class="btn" type="submit">센터로 보내기</button><p id="smsg" role="status"></p>`;box.append(f);
+  $('#smon',f).value=ym();const msg=$('#smsg',f),bt=$('button',f);if(!DROP)msg.textContent=WHY.off;else if(!tok())msg.textContent='제출함에 연결하지 못했습니다. 로그아웃한 뒤 다시 로그인해 주세요.';
+  let busy=false;addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+  f.onsubmit=async e=>{e.preventDefault();if(busy)return;const who=$('#swho',f).value.trim(),kind=$('#skind',f).value,mon=$('#smon',f).value,inp=$('#sfile',f),fs=[...inp.files];
+   const no=(m,i)=>{msg.className='err';msg.textContent=m;if(i)$(i,f).focus()};if(!who)return no('작성자 이름을 적어 주세요.','#swho');if(!kind)return no('서류 종류를 골라 주세요.','#skind');if(!/^20\d\d-\d\d$/.test(mon))return no('해당하는 달을 2026-12처럼 넣어 주세요.','#smon');if(!fs.length)return no('파일을 골라 주세요.','#sfile');if(fs.length>5)return no('한 번에 5개까지 보낼 수 있습니다.','#sfile');
+   for(const x of fs){if(!OKX.includes(x.name.split('.').pop().toLowerCase()))return no(`「${x.name}」은 보낼 수 없는 종류입니다.`,'#sfile');if(x.size>10485760)return no(`「${x.name}」이 10MB보다 큽니다.`,'#sfile');if(!x.size)return no(`「${x.name}」은 빈 파일입니다.`,'#sfile')}
+   busy=true;bt.disabled=true;msg.className='';const t=tok(),done=[];let bad='';
+   for(const [i,x] of fs.entries()){msg.textContent=`보내는 중입니다 (${i+1}/${fs.length}). 화면을 닫지 마세요.`;let data;try{data=await new Promise((y,n)=>{const r=new FileReader();r.onload=()=>y(r.result.split(',')[1]);r.onerror=n;r.readAsDataURL(x)})}catch{bad='파일을 읽지 못했습니다. 다시 골라 주세요.';break}
+    const r=await api({a:'up',t:t&&t.t,who,kind,mon,name:x.name.normalize('NFC'),memo:$('#smemo',f).value.trim(),data});if(!r.ok){bad=why(r);break}done.push(x.name)}
+   busy=false;bt.disabled=false;inp.value='';if(bad)return no((done.length?`${done.length}개는 보냈습니다(${done.join(', ')}). 나머지는 보내지 못했습니다. `:'')+bad);$('#smemo',f).value='';msg.className='okmsg';msg.textContent=`보냈습니다: ${done.join(', ')}`}};
+ // 센터장: 받은 서류
+ const boss=box=>{box.innerHTML='<div class="mu box"><h3>받은 서류</h3><div class="bf"><label>달 <select id="bmon"><option value="">모두</option></select></label><label>보기 <select id="bseen"><option value="">모두</option><option value="0">아직 안 본 것</option><option value="1">확인한 것</option></select></label><button type="button" class="btn line" id="bre">새로 고침</button></div><p id="bmsg" role="status"></p><ul class="drop" id="bl"></ul></div>';
+  const ms=$('#bmsg',box),L=$('#bl',box),mo=$('#bmon',box),se=$('#bseen',box);let F=[];const t=()=>(tok()||{}).t;
+  const draw=()=>{const r=F.filter(x=>(!mo.value||x.mon===mo.value)&&(!se.value||x.seen===(se.value==='1')));L.replaceChildren(...r.map(row));ms.textContent=F.length?`${r.length}건 (아직 안 본 것 ${F.filter(x=>!x.seen).length}건)`:'아직 받은 서류가 없습니다.'};
+  const row=x=>{const st=el('p',{className:'small'}),op=el('button',{type:'button',className:'btn',textContent:'파일 받기'}),sn=el('button',{type:'button',className:'btn line',textContent:x.seen?'확인 취소':'확인함'}),dl=el('button',{type:'button',className:'btn line',textContent:'지우기'}),run=async(b,o,ok)=>{b.disabled=true;st.textContent='처리하는 중입니다';const r=await api({...o,t:t(),id:x.id});b.disabled=false;st.textContent=r.ok?'':why(r);if(r.ok)ok(r)};
+   op.onclick=()=>run(op,{a:'get'},r=>{const u=URL.createObjectURL(new Blob([b64(r.data)],{type:'application/octet-stream'})),a=el('a',{href:u,download:r.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);st.textContent='받았습니다. 다 본 뒤 컴퓨터에 남은 파일도 지워 주세요.'});
+   sn.onclick=()=>run(sn,{a:'seen',v:!x.seen},()=>{x.seen=!x.seen;draw()});
+   dl.onclick=()=>{if(confirm(`「${x.name}」을 지울까요? 구글 드라이브 휴지통으로 옮겨지고 30일 뒤 완전히 없어집니다.`))run(dl,{a:'del'},()=>{F=F.filter(y=>y!==x);draw()})};
+   return el('li',{className:x.seen?'seen':''},el('div',{},el('b',{textContent:`${x.mon||''} ${x.kind||''}`}),el('span',{textContent:`${x.who||''} 보냄, ${new Date(x.at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})}`}),el('span',{textContent:`${x.name||'이름 없음'} (${mb(x.size||0)})`}),...(x.memo?[el('span',{textContent:'남긴 말: '+x.memo})]:[])),el('div',{className:'dbtn'},op,sn,dl),st)};
+  const load=async()=>{ms.textContent='불러오는 중입니다';const r=await api({a:'list',t:t()});if(!r.ok){ms.textContent=why(r);return}F=r.f;const v=mo.value;mo.replaceChildren(new Option('모두',''),...[...new Set(F.map(x=>x.mon))].sort().reverse().map(m=>new Option(m,m)));mo.value=[...mo.options].some(o=>o.value===v)?v:'';draw()};
+  mo.onchange=se.onchange=draw;$('#bre',box).onclick=load;load()};
+
  const K=new Uint32Array(64),H0=new Uint32Array(8);{const frac=x=>(x-Math.floor(x))*2**32;let n=2,i=0;while(i<64){let pr=true;for(let d=2;d*d<=n;d++)if(n%d===0){pr=false;break}if(pr){if(i<8)H0[i]=frac(Math.sqrt(n));K[i++]=frac(Math.cbrt(n))}n++}}
  const W=new Uint32Array(64),comp=(h,b,o)=>{for(let i=0;i<16;i++)W[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];
   for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^y>>>10)|0}
@@ -127,8 +168,9 @@ if(vt){
  const kdf=async(pw,salt,n)=>{const f=hmac(enc(pw));let u=f(cat(salt,Uint8Array.of(0,0,0,1)));const r=u.slice();for(let i=1;i<n;i++){u=f(u);for(let j=0;j<32;j++)r[j]^=u[j];if(i%8000===0)await new Promise(z=>setTimeout(z))}return r};
  const raw=b64(vt.textContent.trim()),salt=raw.subarray(0,16),iv=raw.subarray(16,32),mac=raw.subarray(32,64),ct=raw.subarray(64);
  const open=k=>{const f=hmac(k),t=hmac(f(enc('mac')))(cat(salt,iv,ct));let bad=0;for(let i=0;i<32;i++)bad|=t[i]^mac[i];if(bad)return null;const s=hmac(f(enc('enc'))),o=new Uint8Array(ct.length),c=new Uint8Array(20);c.set(iv);const v=new DataView(c.buffer);for(let i=0;i<o.length;i+=32){v.setUint32(16,i/32);const x=s(c);for(let j=0;j<32&&i+j<o.length;j++)o[i+j]=ct[i+j]^x[j]}return new TextDecoder().decode(o)};
- const SK='staffkey',store=(f,d)=>{try{return f()}catch{return d}},out=()=>{store(()=>sessionStorage.removeItem(SK));location.replace(location.pathname)};
+ const SK='staffkey',store=(f,d)=>{try{return f()}catch{return d}},out=()=>{const t=tok();if(t&&DROP)navigator.sendBeacon(DROP,JSON.stringify({a:'out',t:t.t}));tok(null);store(()=>sessionStorage.removeItem(SK));location.replace(location.pathname)};
  const enter=html=>{$('#gate').remove();vt.remove();const box=document.createElement('div');box.innerHTML=html;$('#main').append(box);document.body.classList.add('manual');document.title='직원 업무 매뉴얼 | 청향심리상담센터';stack(box);
+  const tk=tok(),isB=!!(tk&&tk.role==='boss');if(isB){const d=el('section',{className:'mp',id:'m-boss',tabIndex:-1});d.dataset.g='센터장';d.dataset.t='받은 서류';d.innerHTML='<h2>받은 서류</h2><p class="lead">직원이 보낸 서류입니다. 센터장 비밀번호로 들어왔을 때만 보입니다.</p><div></div>';$('#kb',box).prepend(d);boss(d.lastChild);$('.man-top h1',box).textContent='센터장 화면'}sender($('#sub',box));
   const S=$$('.mp',box),nav=$('.man-nav',box),pick=$('#pick'),w=$('#find'),kb=$('#kb'),nb=$('#mnext');let cur=0;
   const gs=[...new Set(S.map(s=>s.dataset.g))];gs.forEach(g=>{const h=document.createElement('p');h.textContent=g;const u=document.createElement('ul'),og=document.createElement('optgroup');og.label=g;S.forEach((s,i)=>{if(s.dataset.g!==g)return;const l=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.t;a.dataset.i=i;l.append(a);u.append(l);const o=new Option(s.dataset.t,i);og.append(o)});nav.append(h,u);pick.append(og)});
   const show=(i,mv)=>{cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){history.replaceState(null,'','#'+S[i].id);const y=kb.getBoundingClientRect().top+scrollY-(innerWidth>820?100:84);if(scrollY>y)scrollTo({top:y,behavior:'instant'});S[i].focus({preventScroll:true})}};
@@ -146,8 +188,11 @@ if(vt){
  else{const f=$('#login'),pw=$('#pw'),er=$('#perr'),bt=$('button[type=submit]',f),eye=$('#eye');
   eye.onclick=()=>{const s=pw.type==='password';pw.type=s?'text':'password';eye.textContent=s?'숨기기':'보기';eye.setAttribute('aria-pressed',s);pw.focus()};
   f.onsubmit=async e=>{e.preventDefault();if(bt.disabled)return;const v=pw.value.normalize('NFC').toLowerCase().replace(/[\s-]/g,'');er.textContent='';pw.removeAttribute('aria-invalid');const no=m=>{er.textContent=m;pw.setAttribute('aria-invalid','true');pw.focus();pw.select()};if(!v)return no('비밀번호를 넣어 주세요.');
-   bt.disabled=true;bt.textContent='확인하는 중입니다';await new Promise(z=>setTimeout(z,30));const k=await kdf(v,salt,+vt.dataset.n),h=open(k);bt.disabled=false;bt.textContent='로그인';
-   if(!h)return no('비밀번호가 맞지 않습니다. 다시 확인해 주세요.');store(()=>sessionStorage.setItem(SK,btoa(String.fromCharCode(...k))));enter(h);scrollTo(0,0)}}}
+   const role=f.elements.role.value,ends=()=>{bt.disabled=false;bt.textContent='로그인'};bt.disabled=true;bt.textContent='확인하는 중입니다';await new Promise(z=>setTimeout(z,30));let key=v,k,h;
+   if(role==='boss'){const r=await api({a:'login',role,pw:v});if(!r.ok){ends();return no(r.e==='off'?'센터장 화면을 준비하고 있습니다.':why(r))}tok({t:r.t,role});key=r.key}
+   k=await kdf(key,salt,+vt.dataset.n);h=open(k);
+   if(!h){ends();tok(null);return no(role==='boss'?'센터장 비밀번호는 맞지만 매뉴얼을 열지 못했습니다. 홈페이지를 다시 올려야 합니다.':'비밀번호가 맞지 않습니다. 다시 확인해 주세요.')}
+   if(role==='staff'){const r=await api({a:'login',role,pw:v});tok(r.ok?{t:r.t,role}:null)}ends();store(()=>sessionStorage.setItem(SK,btoa(String.fromCharCode(...k))));enter(h);scrollTo(0,0)}}}
 })();
 
 // 잔잔한 음악: 누를 때만 켜짐. 켜 둔 동안은 다른 화면으로 가도 이어짐
