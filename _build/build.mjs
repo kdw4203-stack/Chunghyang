@@ -141,6 +141,7 @@ page('privacy.html','개인정보 처리방침 | 청향심리상담센터','청�
 const {scenes}=await import('./scene.mjs');scenes(out);
 const {learn,app}=await import('./learn.mjs');page('learn.html','마음건강 길잡이 | 청향심리상담센터','살펴볼 변화, 가족과 대화하는 법, 정신과 약, 입원 제도를 쉬운 말로 안내합니다.',top('마음건강 길잡이','본인과 가족이 알아 두면 좋은 내용을 쉬운 말로 모았습니다.')+learn+cta('혼자 판단하기 어려우면 함께 살펴보겠습니다'));
 page('app.html','앱 설치 | 청향심리상담센터','청향심리상담센터를 휴대폰과 컴퓨터에 설치하는 방법입니다.',top('앱 설치','청향을 바탕화면에 두고 필요할 때 바로 여세요.')+app);
+const {sheetPages}=await import('./sheets.mjs');sheetPages(page,top);
 const {staff}=await import('./staff.mjs');page('staff.html','직원 로그인 | 청향심리상담센터','청향심리상담센터 직원 전용 화면입니다.',staff(orchid));
 
 
