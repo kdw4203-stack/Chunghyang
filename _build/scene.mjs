@@ -1,0 +1,12 @@
+// 배경 그림: 새벽 호수와 안개 낀 산
+import {writeFileSync} from 'node:fs';
+const ridge=(w,h,y,a,s,o=0)=>{let d=`M0 ${h}`;for(let x=0;x<=w;x+=20){const t=x/w*Math.PI*2;d+=`L${x} ${(y-a*(.55*Math.sin(t*s+o)+.3*Math.sin(t*s*2.3+o*1.7)+.15*Math.sin(t*s*4.1+o*2.9))).toFixed(1)}`}return d+`L${w} ${h}Z`};
+const g=(id,a)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${a.map(([o,c,p])=>`<stop offset="${o}" stop-color="${c}"${p==null?'':` stop-opacity="${p}"`}/>`).join('')}</linearGradient>`;
+export const scenes=out=>{
+const rip=[...Array(26)].map((_,i)=>{const y=556+i*6.4,x=1090+Math.sin(i*2.4)*(20+i*5),w=36+i*4.5+Math.cos(i*1.7)*16;return `<rect x="${(x-w/2).toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="2.4" rx="1.2" fill="#fff6df" opacity="${(.85-i*.026).toFixed(2)}"/>`}).join('');
+writeFileSync(out+'/assets/scene.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMax slice"><defs>${g('s',[[0,'#d3e6e8'],[.45,'#e9f0ea'],[.75,'#fbf0dc']])}${g('m1',[[0,'#b9d3d4'],[.35,'#d9e6e2']])}${g('m2',[[0,'#9cc1bf'],[.4,'#cfe0da']])}${g('m3',[[0,'#7aa9a3'],[.5,'#bcd4cb']])}${g('w',[[0,'#cfe2dc'],[1,'#eef4ee']])}<radialGradient id="h"><stop offset="0" stop-color="#fff9e8"/><stop offset=".3" stop-color="#fff4d8" stop-opacity=".75"/><stop offset="1" stop-color="#fff4d8" stop-opacity="0"/></radialGradient><filter id="b" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="16"/></filter></defs>
+<path fill="url(#s)" d="M0 0h1600v720H0z"/><circle cx="1090" cy="330" r="250" fill="url(#h)"/><circle cx="1090" cy="330" r="44" fill="#fffaf0"/>
+<path fill="url(#m1)" d="${ridge(1600,560,400,74,1.6,.6)}"/><ellipse cx="520" cy="452" rx="620" ry="22" fill="#fff" opacity=".6" filter="url(#b)"/><path fill="url(#m2)" d="${ridge(1600,560,458,58,2.1,2.5)}"/><ellipse cx="1080" cy="500" rx="640" ry="20" fill="#fff" opacity=".6" filter="url(#b)"/><path fill="url(#m3)" d="${ridge(1600,556,512,36,2.7,4.4)}"/>
+<path fill="url(#w)" d="M0 548h1600v172H0z"/><ellipse cx="800" cy="550" rx="900" ry="12" fill="#fff" opacity=".65" filter="url(#b)"/>${rip}</svg>`);
+const strip=(n,c)=>writeFileSync(`${out}/assets/${n}.svg`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 200" preserveAspectRatio="none"><path fill="${c[0]}" d="${ridge(1600,200,84,52,1.5,.9)}"/><path fill="${c[1]}" d="${ridge(1600,200,126,38,2.1,3)}"/><path fill="${c[2]}" d="${ridge(1600,200,164,22,2.8,4.6)}"/></svg>`);
+strip('hills',['#d3e4de','#e0ebe3','#fdfcf8']);strip('dusk',['#3f7476','#35686b','#2c5b60'])};

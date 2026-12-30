@@ -8,10 +8,10 @@ const mark=`<img src="assets/icon.png" width="46" height="46" alt="">`;
 // 난초 잎: 끝이 가늘어지는 곡선
 const leaf=(x,y,cx,cy,ex,ey,w,c)=>`<path fill="${c}" d="M${x-w/2} ${y}Q${cx-w} ${cy} ${ex} ${ey}Q${cx+w} ${cy+w*.7} ${x+w/2} ${y}Z"/>`;
 const petal=(x,y,r,s,c)=>`<path fill="${c}" transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C-15-20-13-50 0-70C13-50 15-20 0 0Z"/>`;
-const bloom=(x,y,s,r=0)=>[-105,-50,0,52,108].map((a,i)=>petal(x,y,a+r,s*(i==2?1.05:.95),i%2?'#fff':'#eef7fd')).join('')+`<circle cx="${x}" cy="${y}" r="${7*s}" fill="#e8bd62"/>`;
-const orchid=`<svg class="orchid" viewBox="0 0 820 680" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><circle cx="560" cy="300" r="245" fill="#fff" opacity=".55"/><g class="sway">
-${leaf(520,700,440,250,90,250,30,'#cfe5f2')}${leaf(560,700,640,210,800,120,30,'#cfe5f2')}${leaf(530,700,470,180,300,50,26,'#a8d2ea')}${leaf(575,700,700,330,835,330,30,'#86bddd')}${leaf(545,700,560,240,640,20,24,'#5f9fc8')}${leaf(510,700,380,410,150,470,26,'#5f9fc8')}${leaf(550,700,480,330,345,215,20,'#2f78ad')}${leaf(565,700,650,430,745,445,20,'#2f78ad')}
-<path d="M545 700C530 520 500 380 420 250" fill="none" stroke="#5790b5" stroke-width="5"/><path d="M518 470C545 420 570 390 610 368" fill="none" stroke="#5790b5" stroke-width="4"/>
+const bloom=(x,y,s,r=0)=>[-105,-50,0,52,108].map((a,i)=>petal(x,y,a+r,s*(i==2?1.05:.95),i%2?'#fff':'#f6f3ea')).join('')+`<circle cx="${x}" cy="${y}" r="${7*s}" fill="#e8bd62"/>`;
+const orchid=`<svg class="orchid" viewBox="0 0 820 680" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g class="sway">
+${leaf(520,700,440,250,90,250,30,'#c3dacb')}${leaf(560,700,640,210,800,120,30,'#c3dacb')}${leaf(530,700,470,180,300,50,26,'#a3c7b4')}${leaf(575,700,700,330,835,330,30,'#86b39f')}${leaf(545,700,560,240,640,20,24,'#5f957f')}${leaf(510,700,380,410,150,470,26,'#5f957f')}${leaf(550,700,480,330,345,215,20,'#3c7a66')}${leaf(565,700,650,430,745,445,20,'#3c7a66')}
+<path d="M545 700C530 520 500 380 420 250" fill="none" stroke="#6d9a83" stroke-width="5"/><path d="M518 470C545 420 570 390 610 368" fill="none" stroke="#6d9a83" stroke-width="4"/>
 ${bloom(420,250,1.15,-18)}${bloom(610,368,.95,22)}${bloom(478,352,.72,-60)}</g></svg>`;
 const N=[['about.html','센터 소개'],['totalcare.html','정신건강토탈케어'],['voucher.html','심리상담 바우처'],['check.html','마음 점검'],['board.html','마음 정보'],['guide.html','이용 안내']];
 const NS={'totalcare.html':'토탈케어','voucher.html':'상담 바우처'};
@@ -25,20 +25,19 @@ const TABS={'index.html':['','서비스','이럴 때','이용 순서','마음 �
 'voucher.html':['내방상담','8회 과정','대상·서류','알아둘 점','비용','신청','상담사 자격','알아둘 점','질문',''],
 'guide.html':['비교','첫 상담','질문','마음건강','도움받을 곳',''],
 'check.html':['점검하기','점검 설명','점검 설명','점검 설명','점검 설명','점검 설명','다음 단계'],
-'rest.html':['1분 호흡','다섯 감각','오늘의 말',''],
-'staff.html':['','만료일 계산','업무 순서','소득 유형표','문의처']};
+'rest.html':['1분 호흡','다섯 감각','오늘의 말','']};
 const tabbed=(file,body)=>{const t=TABS[file];if(!t)return body;let i=0;const r=body.replace(/<section/g,()=>{const n=t[i++];return n?`<section data-tab="${n}"`:'<section'});if(i!==t.length)throw Error(`${file}: 구역 ${i}개, 탭 이름 ${t.length}개`);return r};
 const page=(file,title,desc,body)=>writeFileSync(join(out,file),`<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website"><meta property="og:url" content="${C.site}${file==='index.html'?'':file}"><link rel="canonical" href="${C.site}${file==='index.html'?'':file}"><meta property="og:locale" content="ko_KR"><meta name="theme-color" content="#17405f">
+<title>${title}</title><meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website"><meta property="og:url" content="${C.site}${file==='index.html'?'':file}"><link rel="canonical" href="${C.site}${file==='index.html'?'':file}">${file==='staff.html'?'<meta name="robots" content="noindex,nofollow">':''}<meta property="og:locale" content="ko_KR"><meta name="theme-color" content="#2f6468">
 <meta property="og:image" content="${C.site}assets/share.png"><meta property="og:site_name" content="청향심리상담센터"><link rel="icon" href="assets/icon.png" type="image/png"><link rel="apple-touch-icon" href="assets/apple-icon.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="assets/style.css">${file==='index.html'?`<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'ProfessionalService',name:'청향심리상담센터',telephone:'+82-63-288-1014',url:C.site,openingHours:'Mo-Fr 09:00-18:00',address:{'@type':'PostalAddress',addressCountry:'KR',addressRegion:'전북특별자치도',addressLocality:'전주시 덕진구',streetAddress:'벚꽃3길 9-1 3층'}})}</script>`:''}</head>
 <body><a class="skip" href="#main">본문으로 건너뛰기</a>
 <div class="note-bar"><div class="wrap"><span>정신건강토탈케어서비스는 매년 1월 중순경 접수합니다. <a href="totalcare.html#apply">신청 방법 보기</a></span><span>전화 ${tel}</span></div></div>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">${mark}청향심리상담센터</a><button class="menu" aria-expanded="false" aria-controls="nav">메뉴</button><nav id="nav" aria-label="주 메뉴"><ul>${N.map(([h,t])=>`<li><a href="${h}"${h===file||(h==='board.html'&&file.startsWith('post-'))?' aria-current="page"':''}>${NS[h]||t}</a></li>`).join('')}</ul></nav><a class="btn" href="apply.html">상담 신청</a></div></header>
-<main id="main">${tabbed(file,body)}</main>${crisis}
-<footer><div class="wrap"><div><div class="brand">${mark}청향심리상담센터</div><p>센터장 김대운 (정신건강전문요원)<br>${C.addr}<br>전주시 사회서비스 등록 제공기관<br>2023년 사회서비스 품질평가 A등급</p></div><div><h2>연락처</h2><ul><li>전화 ${tel}</li><li>휴대전화 <a href="tel:${C.hp}">${C.hp}</a></li><li>팩스 ${C.fax}</li><li>평일 09:00~18:00</li><li><a href="mailto:${C.mail}">${C.mail}</a></li></ul></div><div><h2>바로 가기</h2><ul>${N.map(([h,t])=>`<li><a href="${h}">${t}</a></li>`).join('')}<li><a href="rest.html">마음 쉼터</a></li><li><a href="${C.blog}" target="_blank" rel="noopener">네이버 블로그</a></li><li><a href="staff.html">직원 업무 안내</a></li><li><a href="privacy.html">개인정보 처리방침</a></li></ul></div></div></footer>
+<main id="main">${tabbed(file,body)}</main>${file==='staff.html'?'':crisis}
+<footer><div class="wrap"><div><div class="brand">${mark}청향심리상담센터</div><p>센터장 김대운 (정신건강전문요원)<br>${C.addr}<br>전주시 사회서비스 등록 제공기관<br>2023년 사회서비스 품질평가 A등급</p></div><div><h2>연락처</h2><ul><li>전화 ${tel}</li><li>휴대전화 <a href="tel:${C.hp}">${C.hp}</a></li><li>팩스 ${C.fax}</li><li>평일 09:00~18:00</li><li><a href="mailto:${C.mail}">${C.mail}</a></li></ul></div><div><h2>바로 가기</h2><ul>${N.map(([h,t])=>`<li><a href="${h}">${t}</a></li>`).join('')}<li><a href="rest.html">마음 쉼터</a></li><li><a href="${C.blog}" target="_blank" rel="noopener">네이버 블로그</a></li><li><a href="staff.html">직원 로그인</a></li><li><a href="privacy.html">개인정보 처리방침</a></li></ul></div></div></footer>
 ${['apply.html','staff.html'].includes(file)?'':`<div class="quick"><a href="tel:${C.tel}">전화하기</a><a href="apply.html">상담 신청</a></div>`}<script src="assets/site.js"></script></body></html>`);
 const top=(h,l)=>`<div class="page"><div class="wrap"><h1>${h}</h1><p class="lead">${l}</p></div></div>`;
 const faq=a=>a.map(([q,x])=>`<details><summary>${q}</summary><div>${x}</div></details>`).join('');
@@ -54,7 +53,7 @@ const F3=['정신건강의학과에 다니고 있어도 상담받을 수 있나�
 const F4=['상담 내용이 가족이나 직장에 알려지나요?','<p>상담 내용은 본인 동의 없이 가족이나 직장에 알리지 않습니다. 다만 본인이나 다른 사람의 생명이 위험한 때, 법에 따라 신고해야 하는 때에는 필요한 기관에 알릴 수 있습니다.</p>'];
 
 page('index.html','청향심리상담센터 | 전주 심리상담·정신건강토탈케어','전주시 덕진구 청향심리상담센터. 정신건강토탈케어서비스와 정신건강 심리상담 바우처를 정부 지원으로 이용하실 수 있습니다.',`
-<div class="hero">${orchid}<div class="wrap"><p class="org">전주시 사회서비스 등록 제공기관</p><h1>맑은 향기처럼<br>마음이 쉬어 가는 곳</h1><p class="lead">마음이 힘든 날, 혼자 견디지 않으셔도 됩니다. 청향심리상담센터가 우울과 불안을 겪는 전주시민 곁에서 상담과 일상 회복을 돕습니다. 비용의 일부 또는 전부를 정부가 지원합니다.</p><div class="btns"><a class="btn" href="apply.html">상담 신청</a><a class="btn line" href="check.html">내 마음 점검하기</a></div></div></div>${grade}
+<div class="hero"><i class="haze" aria-hidden="true"></i>${orchid}<div class="wrap"><p class="org">전주시 사회서비스 등록 제공기관</p><h1>맑은 향기처럼<br>마음이 쉬어 가는 곳</h1><p class="lead">마음이 힘든 날, 혼자 견디지 않으셔도 됩니다. 청향심리상담센터가 우울과 불안을 겪는 전주시민 곁에서 상담과 일상 회복을 돕습니다. 비용의 일부 또는 전부를 정부가 지원합니다.</p><div class="btns"><a class="btn" href="apply.html">상담 신청</a><a class="btn line" href="check.html">내 마음 점검하기</a></div></div></div>${grade}
 <div class="facts"><div class="wrap"><dl><div><dt>상담 책임</dt><dd>정신건강전문요원</dd></div><div><dt>토탈케어 본인부담</dt><dd>월 21,000원</dd></div><div><dt>바우처 상담</dt><dd>1:1 대면 총 8회</dd></div><div><dt>전화 문의</dt><dd>${tel}</dd></div></dl></div></div>
 <section id="services"><div class="wrap"><div class="head"><h2>센터에서 운영하는 두 가지 서비스</h2><p class="lead">오래 곁에서 돌봄이 필요한 분과, 지금의 마음을 집중해서 상담받고 싶은 분께 각각 맞는 서비스가 있습니다.</p></div><div class="two">
 <article class="svc dark"><p class="how">집으로 찾아가는 가정방문상담</p><h3>정신건강토탈케어서비스</h3><p>정신장애가 있거나 정신과적 소견이 있는 분의 상담, 증상 관리, 일상생활과 사회 적응을 1년 동안 함께 챙깁니다.</p><dl><div><dt>방식</dt><dd>가정방문상담</dd></div><div><dt>횟수</dt><dd>주 1회, 월 4회, 회당 50분</dd></div><div><dt>기간</dt><dd>12개월 (재판정 5회 가능)</dd></div><div><dt>본인부담</dt><dd>월 21,000원</dd></div><div><dt>접수</dt><dd>매년 1월 중순경</dd></div></dl><a class="btn light" href="totalcare.html">자세히 보기</a></article>
@@ -142,7 +141,8 @@ page('apply.html','상담 신청 | 청향심리상담센터','연락처를 남�
 
 page('privacy.html','개인정보 처리방침 | 청향심리상담센터','청향심리상담센터 홈페이지 개인정보 처리방침',top('개인정보 처리방침','홈페이지 상담 신청에서 받는 개인정보를 어떻게 다루는지 안내합니다.')+`
 <section><div class="wrap"><ul class="rows"><li><h3>목적</h3><p>상담 신청 확인, 서비스와 준비 서류 안내 연락</p></li><li><h3>수집 항목</h3><p>성함, 전화번호, 신청하는 분 구분, 거주 지역, 관심 서비스, 연락받기 편한 시간, 남기신 말씀(선택), 마음 점검 이름과 점수(따로 동의하신 경우만). 관심 서비스와 남기신 말씀, 점검 점수에는 건강에 관한 민감정보가 담길 수 있습니다.</p></li><li><h3>보유 기간</h3><p>안내가 끝나면 지체 없이 파기합니다. 서비스를 이용하시는 경우에는 관련 법령에서 정한 기간 동안 따로 보관합니다.</p></li><li><h3>전달 방법</h3><p>신청서에 적은 내용은 홈페이지 서버에 저장되지 않습니다. 구글 메일로 보내기에 동의하시면 구글의 메일 기능을 거쳐 센터 메일로 전달됩니다. 동의하지 않으시면 이용자가 자신의 휴대전화 문자나 메일로 센터에 직접 보냅니다.</p></li><li><h3>처리 위탁과 국외 이전</h3><p>구글 메일로 보내기에 동의하신 경우에만 해당합니다.<br>받는 곳: Google LLC (미국, <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">구글 개인정보처리방침과 문의</a>)<br>맡기는 일: 신청 내용을 센터 메일로 전달<br>보내는 항목: 위 수집 항목 가운데 신청서에 적으신 내용<br>보내는 때와 방법: 「상담 신청하기」를 누를 때 암호화된 인터넷 연결로 전송<br>보관 기간: 안내가 끝나 센터가 메일을 지울 때까지. 지운 뒤 구글 서버에서 완전히 없어지는 시기는 구글 정책에 따릅니다.<br>거부 방법: 신청서에서 체크하지 않으시면 됩니다. 문자, 메일, 전화로 똑같이 신청하실 수 있습니다.</p></li><li><h3>마음 점검</h3><p>문항별 답은 저장하거나 전송하지 않습니다. 「상담 신청하기」를 누르면 점검 이름과 점수가 이용 중인 브라우저 탭에만 잠시 남고, 신청 내용을 만들거나 탭을 닫으면 지워집니다. 신청서에서 함께 전하기에 동의하신 경우에만 보낼 내용에 점수가 들어갑니다.</p></li><li><h3>이용자의 권리</h3><p>언제든지 본인 정보의 열람, 정정, 삭제, 처리 정지를 요청하실 수 있습니다. 만 14세 미만은 법정대리인이 전화로 신청해 주세요.</p></li><li><h3>보호책임자</h3><p>김대운 (센터장), ${tel}, <a href="mailto:${C.mail}">${C.mail}</a></p></li></ul></div></section>`);
-const {staff}=await import('./staff.mjs');page('staff.html','직원 업무 안내 | 청향심리상담센터','정신건강토탈케어서비스와 정신건강 심리상담 바우처 업무 기준',staff({top,li,tel}));
+const {scenes}=await import('./scene.mjs');scenes(out);
+const {staff}=await import('./staff.mjs');page('staff.html','직원 로그인 | 청향심리상담센터','청향심리상담센터 직원 전용 화면입니다.',staff(orchid));
 
 
 // 마음 정보 게시판
