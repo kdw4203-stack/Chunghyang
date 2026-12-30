@@ -289,3 +289,7 @@ html:has(.toc[open]){overflow:hidden}
 .doc .pbd{overflow-wrap:anywhere}
 @media(max-width:360px){.doc .ws .nb{white-space:normal;overflow-wrap:anywhere}}
 .priv .ws{margin:12px 0 4px}.priv .ws tbody th{font-weight:600}.priv .nb{white-space:nowrap}.priv .box>p{margin-top:10px}.priv details summary{cursor:pointer;font-weight:600;padding:12px 0}@media(max-width:820px){.priv .box{padding:20px 16px}}
+/* 두 서비스 카드: 무게는 같게, 위쪽 띠 색만 다르게 */
+.svc{position:relative;overflow:hidden}.svc.home,.svc.visitc{background:linear-gradient(180deg,var(--tone) 0,#fff 190px)}.svc.home{--tone:#e0eee7}.svc.visitc{--tone:#f4eedc}
+.svc.home:before,.svc.visitc:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--deep)}.svc.visitc:before{background:#c2a35c}
+.svc.home .how,.svc.visitc .how{background:#fff}.svc.visitc .how{color:#76550f}
