@@ -112,7 +112,10 @@ if(bg){let t,run=false;const br=$('#br'),bt=$('#bt'),stop=m=>{clearTimeout(t);ru
  const W=['오늘 하루도 버텨 낸 것만으로 충분합니다.','천천히 가도 괜찮습니다.','힘들다고 말하는 것은 약한 것이 아닙니다.','지금의 마음이 언제까지나 이대로는 아닙니다.','쉬는 것도 오늘 해야 할 일입니다.','도움을 받아도 되는 사람입니다, 당신은.'];let w=0;$('#wgo').onclick=()=>{$('#word').textContent=W[w=(w+1)%W.length]}}
 
 // 휴대폰에서 글 표를 카드 모양으로
-const stack=r=>$$('table',r).forEach(t=>{const h=$$('thead tr',t);if(h.length!==1||$('.n',t))return;const n=$$('th',h[0]).map(x=>x.textContent);if(n.length<3)return;t.classList.add('stack');$$('tbody tr',t).forEach(r=>[...r.children].forEach((c,j)=>{if(j)c.dataset.l=n[j]}))});stack(document);
+const stack=r=>$$('table:not(.ws)',r).forEach(t=>{const h=$$('thead tr',t);if(h.length!==1||$('.n',t))return;const n=$$('th',h[0]).map(x=>x.textContent);if(n.length<3)return;t.classList.add('stack');$$('tbody tr',t).forEach(r=>[...r.children].forEach((c,j)=>{if(j)c.dataset.l=n[j]}))});stack(document);
+
+// 활동지: 인쇄와 링크 보내기
+const sp=$('#sprint');if(sp){sp.onclick=()=>print();$('#sshare').onclick=async()=>{const u=location.href.split('#')[0],m=$('#smg');try{if(navigator.share)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);m.textContent='주소를 복사했습니다.'}}catch(e){if(e.name!=='AbortError')m.textContent='주소창의 주소를 복사해 주세요.'}}}
 
 // 앱 설치 (보안 주소에서만 됨)
 const HOME='https://chunghyang.pages.dev/',plain=location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -168,11 +171,13 @@ else if(vt){
  const hmac=key=>{if(key.length>64)key=fin(H0,key,0);const mk=x=>{const b=new Uint8Array(64).fill(x);key.forEach((v,i)=>b[i]^=v);const h=H0.slice();comp(h,b,0);return h},I=mk(54),O=mk(92);return m=>fin(O,fin(I,m,64),64)};
  const enc=s=>new TextEncoder().encode(s),cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;a.forEach(x=>{o.set(x,i);i+=x.length});return o},b64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
  const kdf=async(pw,salt,n)=>{const f=hmac(enc(pw));let u=f(cat(salt,Uint8Array.of(0,0,0,1)));const r=u.slice();for(let i=1;i<n;i++){u=f(u);for(let j=0;j<32;j++)r[j]^=u[j];if(i%8000===0)await new Promise(z=>setTimeout(z))}return r};
- const raw=b64(vt.textContent.trim()),salt=raw.subarray(0,16),iv=raw.subarray(16,32),mac=raw.subarray(32,64),ct=raw.subarray(64);
- const open=k=>{const f=hmac(k),t=hmac(f(enc('mac')))(cat(salt,iv,ct));let bad=0;for(let i=0;i<32;i++)bad|=t[i]^mac[i];if(bad)return null;const s=hmac(f(enc('enc'))),o=new Uint8Array(ct.length),c=new Uint8Array(20);c.set(iv);const v=new DataView(c.buffer);for(let i=0;i<o.length;i+=32){v.setUint32(16,i/32);const x=s(c);for(let j=0;j<32&&i+j<o.length;j++)o[i+j]=ct[i+j]^x[j]}return new TextDecoder().decode(o)};
+ const part=e=>{const raw=b64(e.textContent.trim());return{salt:raw.subarray(0,16),iv:raw.subarray(16,32),mac:raw.subarray(32,64),ct:raw.subarray(64)}},V1=part(vt),{salt}=V1,v2=$('#vault2'),V2=v2&&part(v2);
+ const open=(k,{salt,iv,mac,ct}=V1)=>{const f=hmac(k),t=hmac(f(enc('mac')))(cat(salt,iv,ct));let bad=0;for(let i=0;i<32;i++)bad|=t[i]^mac[i];if(bad)return null;const s=hmac(f(enc('enc'))),o=new Uint8Array(ct.length),c=new Uint8Array(20);c.set(iv);const v=new DataView(c.buffer);for(let i=0;i<o.length;i+=32){v.setUint32(16,i/32);const x=s(c);for(let j=0;j<32&&i+j<o.length;j++)o[i+j]=ct[i+j]^x[j]}return new TextDecoder().decode(o)};
  const SK='staffkey',store=(f,d)=>{try{return f()}catch{return d}},out=()=>{const t=tok();if(t&&DROP)navigator.sendBeacon(DROP,JSON.stringify({a:'out',t:t.t}));tok(null);store(()=>sessionStorage.removeItem(SK));location.replace(location.pathname)};
- const enter=html=>{$('#gate').remove();vt.remove();const box=document.createElement('div');box.innerHTML=html;$('#main').append(box);document.body.classList.add('manual');document.title='직원 업무 매뉴얼 | 청향심리상담센터';stack(box);
-  const tk=tok(),isB=!!(tk&&tk.role==='boss');if(isB){const d=el('section',{className:'mp',id:'m-boss',tabIndex:-1});d.dataset.g='센터장';d.dataset.t='받은 서류';d.innerHTML='<h2>받은 서류</h2><p class="lead">직원이 보낸 서류입니다. 센터장 비밀번호로 들어왔을 때만 보입니다.</p><div></div>';$('#kb',box).prepend(d);boss(d.lastChild);$('.man-top h1',box).textContent='센터장 화면'}sender($('#sub',box));
+ const enter=html=>{$('#gate').remove();vt.remove();if(v2)v2.remove();const box=document.createElement('div');box.innerHTML=html;$('#main').append(box);document.body.classList.add('manual');document.title='직원 업무 매뉴얼 | 청향심리상담센터';stack(box);
+  const tk=tok(),isB=!!(tk&&tk.role==='boss');if(isB){const d=el('section',{className:'mp',id:'m-boss',tabIndex:-1});d.dataset.g='센터장';d.dataset.t='받은 서류';d.innerHTML='<h2>받은 서류</h2><p class="lead">직원이 보낸 서류입니다. 센터장 비밀번호로 들어왔을 때만 보입니다.</p><div></div>';$('#kb',box).prepend(d);boss(d.lastChild);
+   // 센터장만 보는 장: 열쇠는 서버가 센터장 로그인 때만 줌
+   const h2=tk.bk&&V2&&store(()=>open(hmac(enc(tk.bk))(cat(V2.salt,Uint8Array.of(0,0,0,1))),V2),null);if(h2)d.insertAdjacentHTML('afterend',h2);$('.man-top h1',box).textContent='센터장 화면'}sender($('#sub',box));
   const S=$$('.mp',box),nav=$('.man-nav',box),pick=$('#pick'),w=$('#find'),kb=$('#kb'),nb=$('#mnext');let cur=0;
   const gs=[...new Set(S.map(s=>s.dataset.g))];gs.forEach(g=>{const h=document.createElement('p');h.textContent=g;const u=document.createElement('ul'),og=document.createElement('optgroup');og.label=g;S.forEach((s,i)=>{if(s.dataset.g!==g)return;const l=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.t;a.dataset.i=i;l.append(a);u.append(l);const o=new Option(s.dataset.t,i);og.append(o)});nav.append(h,u);pick.append(og)});
   const show=(i,mv)=>{cur=i;if(w.value){w.value='';search()}S.forEach((s,j)=>s.classList.toggle('on',j===i));$$('a',nav).forEach(a=>+a.dataset.i===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));pick.value=i;nb.hidden=i===S.length-1;nb.textContent='다음 장: '+(S[i+1]?.dataset.t||'');if(mv){history.replaceState(null,'','#'+S[i].id);const y=kb.getBoundingClientRect().top+scrollY-(innerWidth>820?100:84);if(scrollY>y)scrollTo({top:y,behavior:'instant'});S[i].focus({preventScroll:true})}};
@@ -191,7 +196,7 @@ else if(vt){
   eye.onclick=()=>{const s=pw.type==='password';pw.type=s?'text':'password';eye.textContent=s?'숨기기':'보기';eye.setAttribute('aria-pressed',s);pw.focus()};
   f.onsubmit=async e=>{e.preventDefault();if(bt.disabled)return;const v=pw.value.normalize('NFC').toLowerCase().replace(/[\s-]/g,'');er.textContent='';pw.removeAttribute('aria-invalid');const no=m=>{er.textContent=m;pw.setAttribute('aria-invalid','true');pw.focus();pw.select()};if(!v)return no('비밀번호를 넣어 주세요.');
    const role=f.elements.role.value,ends=()=>{bt.disabled=false;bt.textContent='로그인'};bt.disabled=true;bt.textContent='확인하는 중입니다';await new Promise(z=>setTimeout(z,30));let key=v,k,h;
-   if(role==='boss'){const r=await api({a:'login',role,pw:v});if(!r.ok){ends();return no(r.e==='off'?'센터장 화면을 준비하고 있습니다.':why(r))}tok({t:r.t,role});key=r.key}
+   if(role==='boss'){const r=await api({a:'login',role,pw:v});if(!r.ok){ends();return no(r.e==='off'?'센터장 화면을 준비하고 있습니다.':why(r))}tok({t:r.t,role,bk:r.bk});key=r.key}
    k=await kdf(key,salt,+vt.dataset.n);h=open(k);
    if(!h){ends();tok(null);return no(role==='boss'?'센터장 비밀번호는 맞지만 매뉴얼을 열지 못했습니다. 홈페이지를 다시 올려야 합니다.':'비밀번호가 맞지 않습니다. 다시 확인해 주세요.')}
    if(role==='staff'){const r=await api({a:'login',role,pw:v});tok(r.ok?{t:r.t,role}:null)}ends();store(()=>sessionStorage.setItem(SK,btoa(String.fromCharCode(...k))));enter(h);scrollTo(0,0)}}}
