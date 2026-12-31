@@ -293,3 +293,4 @@ html:has(.toc[open]){overflow:hidden}
 .svc{position:relative;overflow:hidden}.svc.home,.svc.visitc{background:linear-gradient(180deg,var(--tone) 0,#fff 190px)}.svc.home{--tone:#e0eee7}.svc.visitc{--tone:#f4eedc}
 .svc.home:before,.svc.visitc:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--deep)}.svc.visitc:before{background:#c2a35c}
 .svc.home .how,.svc.visitc .how{background:#fff}.svc.visitc .how{color:#76550f}
+#arc .arf{margin:0 0 10px}#arc summary small{margin-left:6px;color:var(--mid);font-weight:600;font-size:14.5px}#arc .small{margin:6px 0 12px}#arc .fml li>div{grid-template-columns:92px}#arc .fml li>div>:only-child{grid-column:1/-1}
